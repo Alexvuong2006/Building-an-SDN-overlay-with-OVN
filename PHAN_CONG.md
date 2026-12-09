@@ -192,7 +192,7 @@ Thang điểm:
 | 4 | 12/12 (tối) – 13/12 (trưa) | Hoàn tất Review questions và phần báo cáo LaTeX của từng người, mở PR vào `main` | Cả nhóm |
 | 5 | 13/12 (14:00 – 22:00) | Review chéo, ghép báo cáo cuối, xuất PDF + kiểm tra `geneve.pcap`, nộp trước 23:30 | Khang (cả nhóm review) |
 
-**Review chéo:** Khang review phần Đạt, Đạt review phần Thường, Thường review phần Khang.
+**Review chéo:** Tất cả các thành viên còn lại trong nhóm cùng review và approve mỗi Pull Request trước khi merge vào `main`.
 
 ---
 
@@ -209,7 +209,7 @@ Building-an-SDN-overlay-with-OVN/
 └── report/               # báo cáo LaTeX + PDF cuối cùng
 ```
 
-- **Nhánh:** mỗi người làm trên nhánh riêng (`khang/part1-3`, `dat/part2-trace`, `thuong/part4-5`), xong thì tạo Pull Request vào `main`, người review chéo approve rồi mới merge.
+- **Nhánh:** mỗi người làm trên nhánh riêng (`khang/part1-3`, `dat/part2-trace`, `thuong/part4-5`), xong thì tạo Pull Request vào `main`, các thành viên còn lại cùng review và approve rồi mới merge.
 - **Commit message:** ghi rõ phần việc, ví dụ `part2: add geneve capture and tunnel_key mapping`.
 - **Ảnh chụp:** đặt tên theo checkpoint, ví dụ `screenshots/cp3_snat_br-ex.png`; ảnh phải thấy rõ prompt (tên node) và lệnh đã chạy.
 - **Output lệnh:** ngoài ảnh, lưu luôn output dạng text vào `logs/` để dễ chèn vào báo cáo.
