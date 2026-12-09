@@ -179,19 +179,18 @@ Thang điểm:
 
 ---
 
-## 4. Tiến độ dự kiến
+## 4. Tiến độ thực hiện
 
-> Mốc thời gian dưới đây là dự kiến, sẽ điều chỉnh theo hạn nộp chính thức của giảng viên.
+**Deadline nộp bài:** **23:30 ngày 13/12/2026** (11:30 PM, 13/12).
 
 | Giai đoạn | Thời gian | Công việc | Người làm |
 |---|---|---|---|
-| 1 | 09/12 – 11/12 | Tạo 3 VM, chạy Part 1, viết script dùng chung, khung báo cáo | Khang (Đạt, Thường tự tạo VM theo `docs/setup-vm.md`) |
-| 2 | 12/12 – 15/12 | Part 2 + Geneve capture | Đạt |
-| 2 | 12/12 – 15/12 | Part 3 (router, gateway, NAT) | Khang |
-| 3 | 16/12 – 19/12 | Part 4 + Part 5 | Thường |
-| 3 | 16/12 – 19/12 | ovn-trace (sau khi có ACL Part 4) | Đạt |
-| 4 | 20/12 – 22/12 | Trả lời Review questions, viết phần báo cáo của mình | Cả nhóm |
-| 5 | 23/12 – 24/12 | Ghép báo cáo, review chéo, xuất PDF, nộp | Khang (cả nhóm review) |
+| 1 | 09/12 (chiều – tối) | Tạo 3 VM, chạy Part 1 + Part 3, viết script dùng chung, khung báo cáo LaTeX, tạo PR `khang/part1-3` | Khang (Đạt, Thường tạo sẵn 3 VM theo `docs/setup-vm.md`) |
+| 2 | 10/12 – 11/12 (trưa) | Part 2 (Geneve overlay, `geneve.pcap`, Checkpoint 2) | Đạt |
+| 2 | 10/12 – 11/12 (tối) | Part 4 (ACL, Checkpoint 4) + Part 5 (DHCP, LB, Checkpoint 5) | Thường |
+| 3 | 12/12 (sáng – chiều) | Chạy `ovn-trace --detailed` (dựa trên ACL Part 4) + chú thích từng stage | Đạt |
+| 4 | 12/12 (tối) – 13/12 (trưa) | Hoàn tất Review questions và phần báo cáo LaTeX của từng người, mở PR vào `main` | Cả nhóm |
+| 5 | 13/12 (14:00 – 22:00) | Review chéo, ghép báo cáo cuối, xuất PDF + kiểm tra `geneve.pcap`, nộp trước 23:30 | Khang (cả nhóm review) |
 
 **Review chéo:** Khang review phần Đạt, Đạt review phần Thường, Thường review phần Khang.
 
