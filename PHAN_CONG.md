@@ -52,46 +52,46 @@ Thang điểm:
 
 **a) Hạ tầng và Part 1 – Install and connect OVN (Checkpoint 1 – 10đ)**
 
-- [ ] Viết hướng dẫn tạo 3 VM trên VirtualBox (NIC, IP tĩnh cho `enp0s8`) → `docs/setup-vm.md`
-- [ ] Step 1.1: đặt hostname, cài `ovn-central`, `ovn-host`, `openvswitch-switch`, `tcpdump`, ...
-- [ ] Step 1.2: mở NB DB (6641) và SB DB (6642) trên central, kiểm tra bằng `ss -ltnp`
-- [ ] Step 1.3: cấu hình `ovn-remote`, `ovn-encap-type=geneve`, `ovn-encap-ip`, `system-id` trên cả 3 node
-- [ ] Step 1.4: kiểm tra `ovn-sbctl show` (đủ 3 chassis) và `ovs-vsctl show` (có `br-int`, các port geneve)
-- [ ] **Checkpoint 1:** ảnh chụp `ovn-sbctl show` có đủ 3 chassis
-- [ ] Trả lời câu hỏi: ai tạo `br-int` và các tunnel port?
-- [ ] Viết đoạn "SDN mapping" (NB DB / ovn-northd / SB DB / ovn-controller ↔ application / control / data plane)
+- [x] Viết hướng dẫn tạo 3 VM trên VirtualBox (NIC, IP tĩnh cho `enp0s8`) → `docs/setup-vm.md`
+- [x] Step 1.1: đặt hostname, cài `ovn-central`, `ovn-host`, `openvswitch-switch`, `tcpdump`, ...
+- [x] Step 1.2: mở NB DB (6641) và SB DB (6642) trên central, kiểm tra bằng `ss -ltnp`
+- [x] Step 1.3: cấu hình `ovn-remote`, `ovn-encap-type=geneve`, `ovn-encap-ip`, `system-id` trên cả 3 node
+- [x] Step 1.4: kiểm tra `ovn-sbctl show` (đủ 3 chassis) và `ovs-vsctl show` (có `br-int`, các port geneve)
+- [x] **Checkpoint 1:** ảnh chụp `ovn-sbctl show` có đủ 3 chassis
+- [x] Trả lời câu hỏi: ai tạo `br-int` và các tunnel port?
+- [x] Viết đoạn "SDN mapping" (NB DB / ovn-northd / SB DB / ovn-controller ↔ application / control / data plane)
 
 **b) Part 3 – Logical router, gateway và NAT (Checkpoint 3 – 20đ)**
 
-- [ ] Step 3.1: tạo `ls2`, `ls2-vm3`, router `lr1` với 2 port `lr1-ls1`, `lr1-ls2`; tạo `vm3` trên host1; ping vm1 → vm3 và vm3 → vm2 (kèm tcpdump trên `enp0s8`)
-- [ ] Step 3.2: tạo `br-ex` (172.16.0.1/24), `ovn-bridge-mappings=physnet1:br-ex` trên central
-- [ ] Step 3.3: tạo switch `public`, port localnet, `lr1-public` (172.16.0.100), gateway chassis = central, default route
-- [ ] Step 3.4: SNAT `10.0.0.0/16 → 172.16.0.100`, DNAT_and_SNAT floating IP `172.16.0.110 ↔ 10.0.1.10`
-- [ ] **Checkpoint 3:**
+- [x] Step 3.1: tạo `ls2`, `ls2-vm3`, router `lr1` với 2 port `lr1-ls1`, `lr1-ls2`; tạo `vm3` trên host1; ping vm1 → vm3 và vm3 → vm2 (kèm tcpdump trên `enp0s8`)
+- [x] Step 3.2: tạo `br-ex` (172.16.0.1/24), `ovn-bridge-mappings=physnet1:br-ex` trên central
+- [x] Step 3.3: tạo switch `public`, port localnet, `lr1-public` (172.16.0.100), gateway chassis = central, default route
+- [x] Step 3.4: SNAT `10.0.0.0/16 → 172.16.0.100`, DNAT_and_SNAT floating IP `172.16.0.110 ↔ 10.0.1.10`
+- [x] **Checkpoint 3:**
   - tcpdump trên `br-ex` cho thấy ping của vm2 đi ra với source `172.16.0.100`
   - `ping 172.16.0.110` từ central được vm1 trả lời
-- [ ] Trả lời câu hỏi Part 3:
+- [x] Trả lời câu hỏi Part 3:
   - Vì sao ping vm1 → vm3 không sinh gói Geneve? Routing diễn ra ở đâu?
   - Vì sao gói của vm2 phải qua central (trong Geneve) rồi mới NAT, không ra thẳng từ host2?
   - `ovn-sbctl lflow-list lr1 | grep -iE 'snat|dnat'`: stage nào thực hiện NAT, vì sao match `is_chassis_resident(...)`?
 
 **c) Script dùng chung**
 
-- [ ] `scripts/part1_setup.sh` – cài đặt và kết nối OVN (tham số: tên node, IP)
-- [ ] `scripts/add-vm.sh` – script tạo "VM" (namespace) theo Step 2.1 của đề
-- [ ] `scripts/part2_3_topology.sh` – dựng nhanh ls1, ls2, lr1, public, NAT để Đạt và Thường dùng làm nền
-- [ ] `scripts/cleanup.sh` – theo mục Cleanup của đề
+- [x] `scripts/part1_setup.sh` – cài đặt và kết nối OVN (tham số: tên node, IP)
+- [x] `scripts/add-vm.sh` – script tạo "VM" (namespace) theo Step 2.1 của đề
+- [x] `scripts/part2_3_topology.sh` – dựng nhanh ls1, ls2, lr1, public, NAT để Đạt và Thường dùng làm nền
+- [x] `scripts/cleanup.sh` – theo mục Cleanup của đề
 
 **d) Câu hỏi ôn tập**
 
-- [ ] **RQ1:** Vẽ đường đi của 1 gói ICMP từ vm2 tới 172.16.0.1: các chassis đi qua, nơi xảy ra routing, NAT, đóng gói Geneve
-- [ ] **RQ2:** Vì sao OVN có 2 database, ovn-northd dịch NB → SB thay vì ovn-controller đọc NB trực tiếp?
+- [x] **RQ1:** Vẽ đường đi của 1 gói ICMP từ vm2 tới 172.16.0.1: các chassis đi qua, nơi xảy ra routing, NAT, đóng gói Geneve
+- [x] **RQ2:** Vì sao OVN có 2 database, ovn-northd dịch NB → SB thay vì ovn-controller đọc NB trực tiếp?
 
 **e) Tổng hợp báo cáo**
 
-- [ ] Tạo khung báo cáo LaTeX trong `report/` (trang bìa, header/footer theo mẫu của nhóm)
-- [ ] Ghép phần của 3 thành viên, thống nhất hình vẽ, đánh số hình/bảng
-- [ ] Review chéo, xuất PDF cuối cùng và nộp kèm `geneve.pcap`
+- [x] Tạo khung báo cáo LaTeX trong `report/` (trang bìa, header/footer theo mẫu của nhóm)
+- [ ] Ghép phần của 3 thành viên, thống nhất hình vẽ, đánh số hình/bảng *(chờ PR của Đạt và Thường)*
+- [ ] Review chéo, xuất PDF cuối cùng và nộp kèm `geneve.pcap` *(sau khi merge đủ 3 nhánh)*
 
 ---
 

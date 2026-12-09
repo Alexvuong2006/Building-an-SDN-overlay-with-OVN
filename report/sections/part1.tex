@@ -1,0 +1,43 @@
+% Phụ trách: Vương Hữu Khang (24120070)
+\section{Part 1: Cài đặt và kết nối OVN}
+
+\subsection{Thiết lập 3 node và kết nối cơ sở dữ liệu OVN}
+Hệ thống lab gồm 3 máy Ubuntu 24.04 kết nối với nhau qua mạng underlay \texttt{192.168.56.0/24} trên card mạng \texttt{enp0s8}:
+\begin{itemize}[leftmargin=1.5em, itemsep=2pt]
+    \item \texttt{central} (\texttt{192.168.56.10}): chạy Northbound DB (cổng \texttt{6641}), Southbound DB (cổng \texttt{6642}), \texttt{ovn-northd}, \texttt{ovn-controller} và đóng vai trò gateway chassis.
+    \item \texttt{host1} (\texttt{192.168.56.11}): chạy \texttt{ovn-controller}, chứa \texttt{vm1} và \texttt{vm3}.
+    \item \texttt{host2} (\texttt{192.168.56.12}): chạy \texttt{ovn-controller}, chứa \texttt{vm2} và \texttt{vm4}.
+\end{itemize}
+
+Sau khi cài các gói \texttt{ovn-central}, \texttt{ovn-host}, \texttt{openvswitch-switch} (OVN 24.03.8, OVS 3.3.9), mở cổng kết nối NB/SB DB trên \texttt{central} bằng \texttt{ptcp:6641:0.0.0.0} và \texttt{ptcp:6642:0.0.0.0}, đồng thời cấu hình \texttt{ovn-remote}, \texttt{ovn-encap-type=geneve}, \texttt{ovn-encap-ip} và \texttt{system-id} trên cả 3 node (tự động hóa trong \texttt{scripts/part1\_setup.sh}).
+
+\subsection{Checkpoint 1: Kiểm tra 3 chassis và các Geneve tunnel}
+
+Kiểm tra trên \texttt{central} bằng \texttt{sudo ovn-sbctl show} cho thấy đủ 3 chassis (\texttt{central}, \texttt{host1}, \texttt{host2}) đã đăng ký vào Southbound DB với kiểu đóng gói \texttt{geneve} (Hình~\ref{fig:cp1-sb}). Trên \texttt{host1}, lệnh \texttt{sudo ovs-vsctl show} xác nhận bridge \texttt{br-int} cùng hai cổng tunnel Geneve tới \texttt{central} (\texttt{192.168.56.10}) và \texttt{host2} (\texttt{192.168.56.12}) đã tự động được tạo (Hình~\ref{fig:cp1-ovs}).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{../screenshots/cp1_ovn_sbctl_show.png}
+    \caption{Checkpoint 1: Cổng 6641/6642 đang lắng nghe và kết quả \texttt{ovn-sbctl show} đủ 3 chassis trên \texttt{central}.}
+    \label{fig:cp1-sb}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{../screenshots/cp1_ovs_vsctl_show_host1.png}
+    \caption{Kết quả \texttt{ovs-vsctl show} trên \texttt{host1} hiển thị \texttt{br-int} và các cổng tunnel Geneve.}
+    \label{fig:cp1-ovs}
+\end{figure}
+
+\subsection{Trả lời câu hỏi và ánh xạ kiến trúc SDN}
+
+\textbf{Câu hỏi: Ai đã tạo \texttt{br-int} và các tunnel port khi ta không hề chạy \texttt{ovs-vsctl add-br} hay \texttt{add-port}?}
+
+\texttt{ovn-controller} chạy cục bộ trên từng node là tiến trình tự động tạo cả bridge tích hợp \texttt{br-int} (với \texttt{fail\_mode: secure}) lẫn các cổng tunnel Geneve (\texttt{ovn-<id>-0}). Khi khởi động, \texttt{ovn-controller} đọc \texttt{ovn-remote} để kết nối tới Southbound DB, đăng ký thông tin chassis của mình, đồng thời đọc danh sách các chassis khác từ bảng \texttt{Chassis}/\texttt{Encap} trong Southbound DB để tự tạo full-mesh Geneve tunnel tới mọi node còn lại trong cụm.
+
+\textbf{Ánh xạ kiến trúc OVN với mô hình SDN 3 lớp:}
+\begin{itemize}[leftmargin=1.5em, itemsep=2pt]
+    \item \textbf{Application Plane / Northbound Interface:} \texttt{ovn-nbctl} (hoặc OpenStack Neutron, OVN-Kubernetes) và \textbf{Northbound DB (NB DB)} là nơi người quản trị khai báo \textit{ý định mạng} (logical switch, logical router, ACL, NAT, DHCP, LB) ở mức logic.
+    \item \textbf{Control Plane:} \texttt{ovn-northd} đóng vai trò bộ biên dịch, dịch ý định trong NB DB thành các luồng logic (\textit{logical flows}) không phụ thuộc hạ tầng vật lý và ghi vào \textbf{Southbound DB (SB DB)}.
+    \item \textbf{Southbound Interface \& Data Plane:} \texttt{ovn-controller} trên từng hypervisor đọc logical flows và thông tin \texttt{Port\_Binding} từ SB DB, sau đó biên dịch trực tiếp thành luật OpenFlow cài xuống OVS \texttt{br-int} cục bộ để chuyển tiếp gói tin và đóng gói qua Geneve tunnel.
+\end{itemize}
