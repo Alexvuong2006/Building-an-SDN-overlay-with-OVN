@@ -1,0 +1,79 @@
+% Phụ trách: Văn Duy Thường (24120147)
+% Section riêng của nhánh thuong/part4-5.
+\section{Part 4 -- ACL như một distributed firewall}
+
+\subsection{Cấu hình và kiểm tra trước khi áp ACL}
+
+Workload \texttt{vm3} (\texttt{10.0.2.10}) trên \texttt{host1} phục vụ HTTP ở TCP/80 và chạy \texttt{netcat} ở TCP/2222. Máy \texttt{vm2} (\texttt{10.0.1.20}) trên \texttt{host2} kiểm tra HTTP, kết nối TCP/2222 và ICMP trước khi áp ACL. Baseline xác nhận dịch vụ và đường đi qua \texttt{lr1} hoạt động trước khi đo tác động của chính sách.
+
+\textit{Baseline thực tế: Chưa điền mã HTTP, kết quả TCP/2222 và số gói ICMP nhận được.}
+
+Port group \texttt{pg\_web} chứa logical port \texttt{ls2-vm3}. Cả ba luật chiều \texttt{to-lport} đều khớp \texttt{outport == @pg\_web}. Hai ngoại lệ có độ ưu tiên 1001, cao hơn luật drop 1000.
+
+\begin{tabularx}{\linewidth}{|c|X|l|}
+  \hline
+  \textbf{Ưu tiên} & \textbf{Lưu lượng IPv4 vào vm3} & \textbf{Hành động} \\ \hline
+  1001 & TCP với cổng đích 80 & \texttt{allow-related} \\ \hline
+  1001 & ICMPv4 từ \texttt{10.0.1.10} (\texttt{vm1}) & \texttt{allow-related} \\ \hline
+  1000 & IPv4 còn lại khớp luật mặc định & \texttt{drop}, log \texttt{web-deny} \\ \hline
+\end{tabularx}
+
+\subsection{Checkpoint 4}
+
+\begin{tabularx}{\linewidth}{|X|l|X|}
+  \hline
+  \textbf{Phép thử sau khi áp ACL} & \textbf{Mong đợi} & \textbf{Kết quả thực tế} \\ \hline
+  HTTP từ \texttt{vm2} tới \texttt{vm3} & HTTP 200 & Chưa điền \\ \hline
+  TCP/2222 từ \texttt{vm2} tới \texttt{vm3} & Timeout & Chưa điền \\ \hline
+  Ping từ \texttt{vm2} tới \texttt{vm3} & Mất gói 100\% & Chưa điền \\ \hline
+  Ping từ \texttt{vm1} tới \texttt{vm3} & Có echo reply & Chưa điền \\ \hline
+  Ping từ \texttt{vm3} tới \texttt{vm2} & Có echo reply & Chưa điền \\ \hline
+\end{tabularx}
+
+\IfFileExists{../screenshots/cp4_tests.png}{%
+  \begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\linewidth]{../screenshots/cp4_tests.png}
+    \caption{Kết quả kiểm thử ACL trên host1 và host2}
+  \end{figure}
+}{}
+
+\paragraph{Log trên chassis đích.}
+Dòng \texttt{web-deny} cần thể hiện nguồn \texttt{10.0.1.20}, đích \texttt{10.0.2.10} và hành động drop trên \texttt{host1}.
+\IfFileExists{../logs/cp4_web-deny.txt}{%
+  \lstinputlisting[style=termstyle]{../logs/cp4_web-deny.txt}
+}{\textit{Chưa gắn log thực tế từ \texttt{host1}.}}
+
+\paragraph{Conntrack của lưu lượng được phép.}
+Lấy một dòng phù hợp trên \texttt{host1} ngay sau khi chạy lại HTTP hoặc một ping được phép. Dùng tuple hai chiều để đối chiếu địa chỉ nguồn và đích với phép thử.
+\IfFileExists{../logs/cp4_conntrack.txt}{%
+  \lstinputlisting[style=termstyle]{../logs/cp4_conntrack.txt}
+}{\textit{Chưa gắn dòng conntrack thực tế.}}
+
+\subsection{ACL from-lport trên vm2}
+
+Luật dưới đây gắn vào \texttt{ls1}. Điều kiện \texttt{inport} giới hạn phạm vi tới lưu lượng rời \texttt{vm2} và đi vào logical switch.
+
+\begin{lstlisting}[style=termstyle]
+sudo ovn-nbctl --log --severity=warning --name=vm2-deny-2222 \
+  acl-add ls1 from-lport 1100 \
+  'inport == "ls1-vm2" && ip4.dst == 10.0.2.10 && tcp.dst == 2222' drop
+\end{lstlisting}
+
+Lặp \texttt{nc -zv -w 3 10.0.2.10 2222} từ \texttt{vm2}. Dòng log mới mang tên \texttt{vm2-deny-2222} trên \texttt{host2} xác định điểm chặn ở nguồn. Riêng timeout chưa xác định được vị trí, vì luật \texttt{web-deny} ở đích cũng làm kết nối timeout. Sau phép thử, gỡ luật \texttt{from-lport} trên để bài trace của Đạt đi đến ACL đích của \texttt{ls2}.
+\IfFileExists{../logs/cp4_from-lport_host2.txt}{%
+  \lstinputlisting[style=termstyle]{../logs/cp4_from-lport_host2.txt}
+}{\textit{Chưa gắn log thực tế từ \texttt{host2}.}}
+
+\subsection{Giải thích kết quả}
+
+\paragraph{Chiều áp dụng ACL.}
+\texttt{from-lport} xét lưu lượng từ logical port vào ingress pipeline của switch và thường khớp theo \texttt{inport}. \texttt{to-lport} xét lưu lượng ở egress pipeline trước khi giao tới logical port và thường khớp theo \texttt{outport}.
+
+\paragraph{Vị trí thực thi trên host1.}
+\texttt{ls2-vm3} được bind vào \texttt{host1}, nên ACL chiều \texttt{to-lport} được thực thi tại chassis đích ngay trước khi giao gói cho \texttt{vm3}. \texttt{ovn-controller} chuyển logical flow thành OpenFlow trên từng chassis. Cách triển khai phân tán cho phép lọc gần workload và giảm việc đưa lưu lượng nội bộ qua một firewall trung tâm.
+
+\paragraph{Allow, allow-related và chiều về của ping.}
+\texttt{allow} cho phép gói khớp luật và có thể đi qua conntrack khi switch dùng ACL stateful. \texttt{allow-related} cho phép cả lưu lượng phản hồi liên quan dựa trên conntrack. Với ping \texttt{vm3} tới \texttt{vm2}, echo request rời \texttt{vm3} theo chiều \texttt{from-lport} và được chuyển tiếp theo chính sách của lab. Pipeline stateful ghi nhận luồng ICMP đó để cho echo reply thuộc luồng đã được phép quay lại \texttt{vm3}.
+
+\href{https://www.ovn.org/support/dist-docs/ovn-nb.5.html}{Tài liệu sơ đồ OVN Northbound, mục ACL}.

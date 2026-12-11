@@ -1,0 +1,81 @@
+% Phụ trách: Văn Duy Thường (24120147)
+% Section riêng của nhánh thuong/part4-5.
+\section{Part 5 -- Native DHCP và L4 Load Balancer}
+
+\subsection{DHCP native trên ls2}
+
+Logical port \texttt{ls2-vm4} trên \texttt{ls2} khai báo MAC \texttt{00:00:00:00:02:20} và IPv4 \texttt{10.0.2.20}. Port tham chiếu bản ghi \texttt{DHCP\_Options} có CIDR \texttt{10.0.2.0/24}, router và server ID \texttt{10.0.2.1}, server MAC \texttt{00:00:00:00:ff:02} và lease 3600 giây. Namespace \texttt{vm4} được gắn vào \texttt{host2} rồi chạy \texttt{dhclient} để nhận cấu hình.
+
+Để kiểm tra nơi trả lời DHCP, bắt UDP 67/68 trong namespace \texttt{vm4} và UDP 6081 trên NIC underlay của \texttt{host2} trong cùng khoảng thời gian. Nếu thấy DHCP trong namespace và không thấy DHCP bên trong Geneve, hai capture phù hợp với việc \texttt{ovn-controller} ở \texttt{host2} trả lời tại chỗ. Đối chiếu capture underlay bằng display filter sau trong Wireshark.
+
+\begin{lstlisting}[style=termstyle]
+geneve && (udp.port == 67 || udp.port == 68)
+\end{lstlisting}
+
+\IfFileExists{../screenshots/cp5_dhcp.png}{%
+  \begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\linewidth]{../screenshots/cp5_dhcp.png}
+    \caption{DHCP lease, địa chỉ và default route của vm4 trên host2}
+  \end{figure}
+}{}
+
+\subsection{Load balancing theo kết nối TCP}
+
+Load balancer \texttt{lb-web} được gắn vào \texttt{ls2} với VIP \texttt{10.0.100.100:80}. Hai backend là \texttt{10.0.1.10:80} và \texttt{10.0.1.20:80} trên \texttt{ls1}. Mỗi backend trả về nội dung mang tên riêng để đếm phản hồi. Kiểm tra trực tiếp hai backend từ \texttt{vm4}, sau đó tạo 10 kết nối riêng tới VIP, đếm bằng \texttt{sort} và \texttt{uniq -c}, rồi đọc conntrack trên \texttt{host2}.
+
+\subsection{Checkpoint 5}
+
+\begin{tabularx}{\linewidth}{|l|X|X|}
+  \hline
+  \textbf{Minh chứng} & \textbf{Mong đợi} & \textbf{Kết quả thực tế} \\ \hline
+  DHCP lease & \texttt{10.0.2.20/24}, default via \texttt{10.0.2.1} & Chưa điền \\ \hline
+  Capture DHCP & DHCP trong \texttt{vm4}, không thấy DHCP bên trong Geneve & Chưa điền \\ \hline
+  Phân phối HTTP & Xuất hiện cả hai backend & Chưa điền số lần cho từng backend và số lỗi \\ \hline
+  Conntrack VIP & Tuple \texttt{orig} có đích VIP, tuple \texttt{reply} có nguồn là backend & Chưa gắn dòng conntrack \\ \hline
+\end{tabularx}
+
+\IfFileExists{../logs/cp5_dhclient.txt}{%
+  \lstinputlisting[style=termstyle]{../logs/cp5_dhclient.txt}
+}{\textit{Chưa gắn output \texttt{dhclient} thực tế.}}
+
+\IfFileExists{../logs/cp5_lb_counts.txt}{%
+  \lstinputlisting[style=termstyle]{../logs/cp5_lb_counts.txt}
+}{\textit{Chưa gắn bảng đếm phản hồi thực tế.}}
+
+\IfFileExists{../logs/cp5_lb_conntrack.txt}{%
+  \lstinputlisting[style=termstyle]{../logs/cp5_lb_conntrack.txt}
+}{\textit{Chưa gắn dòng conntrack của VIP.}}
+
+\IfFileExists{../screenshots/cp5_lb.png}{%
+  \begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\linewidth]{../screenshots/cp5_lb.png}
+    \caption{Phân phối backend và conntrack của VIP trên host2}
+  \end{figure}
+}{}
+
+\subsection{Giải thích kết quả}
+
+\paragraph{Địa chỉ được cấp qua DHCP.}
+Trong cấu hình tĩnh của lab, \texttt{10.0.2.20} đến từ trường \texttt{addresses} của \texttt{ls2-vm4}. Bản ghi \texttt{DHCP\_Options} cung cấp subnet, gateway, thời hạn lease và thông tin của DHCP server. Với cấu hình \texttt{dynamic} và \texttt{other\_config:subnet}, IPAM của OVN chọn IP còn trống và ghi vào \texttt{dynamic\_addresses}. DHCP sử dụng địa chỉ đã được cấp cho logical port.
+
+\paragraph{VIP khác subnet và vị trí DNAT.}
+\texttt{vm4} gửi gói IP đích \texttt{10.0.100.100} qua gateway mặc định. Địa chỉ MAC đích trong frame là MAC của cổng router \texttt{10.0.2.1}. Gói vào ingress pipeline của \texttt{ls2} trên \texttt{host2}. Stage \texttt{ls\_in\_lb} chọn backend cho kết nối mới và DNAT trước khi \texttt{lr1} định tuyến tới \texttt{ls1}. Tên stage có thể đối chiếu trong \texttt{ovn-sbctl lflow-list ls2}.
+
+\paragraph{Chọn backend và giữ backend theo kết nối.}
+Với cấu hình mặc định của lab, việc chọn backend dùng hash theo luồng, có các trường như IP nguồn, IP đích, giao thức và hai cổng TCP. Khi chạy từng lệnh \texttt{curl} riêng, cổng TCP nguồn thường thay đổi theo kết nối mới, nên cả hai backend có thể được chọn. Conntrack lưu ánh xạ NAT cho từng kết nối, giữ cùng backend cho các gói về sau của kết nối đó và dịch chiều phản hồi về VIP. Với một mẫu nhỏ, hai số đếm có thể khác nhau.
+
+\href{https://www.ovn.org/support/dist-docs/ovn-nb.5.html}{Tài liệu DHCP và load balancing của OVN}.
+\href{https://docs.ovn.org/en/latest/ref/ovn-logical-flows.7.html}{Các stage của logical pipeline}.
+\href{https://docs.openvswitch.org/en/stable/faq/openflow/}{Cách Open vSwitch chọn bucket cho một luồng}.
+
+\subsection*{Troubleshooting}
+
+Ghi bảng này nếu phát sinh lỗi khi thực hành.
+
+\begin{tabularx}{\linewidth}{|X|X|X|X|}
+  \hline
+  \textbf{Triệu chứng} & \textbf{Lệnh kiểm tra} & \textbf{Nguyên nhân xác nhận} & \textbf{Kết quả sau khi sửa} \\ \hline
+  Chờ kết quả lab & & & \\ \hline
+\end{tabularx}

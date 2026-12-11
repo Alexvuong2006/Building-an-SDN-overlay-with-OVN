@@ -1,0 +1,4 @@
+% Phụ trách: Văn Duy Thường (24120147)
+\subsection*{Câu 5 (Văn Duy Thường)}
+
+ACL của OVN có thể đảm nhiệm vai trò của một firewall chuyên dụng. Trong lab, luật \texttt{to-lport} bảo vệ \texttt{vm3} được biến thành OpenFlow và thực thi ngay trên \texttt{host1}, nơi logical port \texttt{ls2-vm3} được bind. Một rủi ro của mô hình phân tán là host mất đồng bộ với OVN Southbound DB có thể tiếp tục áp dụng các flow cũ. Khi đó, cùng một chính sách có thể được thực thi khác nhau trên các host cho đến khi controller cập nhật lại flow.
