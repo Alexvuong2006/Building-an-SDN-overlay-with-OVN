@@ -110,6 +110,8 @@ sudo ./part2_3_topology.sh host1
 sudo ./part2_3_topology.sh host2
 ```
 
+> **Lưu ý khi chạy tiếp từ lab đã hoàn thành Part 2:** `part2_3_topology.sh` hỗ trợ chạy lại (idempotent). Trên `host1`/`host2`, nếu namespace `vm1`/`vm2` đã tồn tại và khớp cấu hình (`br-int`, `iface-id`, MAC, MTU `1400`, IP, default gateway) thì script sẽ tái sử dụng và tiếp tục tạo `vm3` mà không bị lỗi `ip netns add`. Nếu phát hiện cấu hình bị lệch (ví dụ MTU chưa trả về `1400`), script sẽ báo rõ mục lệch kèm lệnh dọn để chạy lại.
+
 **Dọn dẹp khi cần làm lại:**
 ```bash
 sudo ./cleanup.sh host1

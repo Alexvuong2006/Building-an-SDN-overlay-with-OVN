@@ -11,6 +11,71 @@ if [ -z "$NODE" ]; then
   exit 1
 fi
 
+ensure_vm() {
+  local name=$1
+  local lport=$2
+  local mac=$3
+  local ip=$4
+  local gw=${5:-}
+
+  if ! ip netns list | awk '{print $1}' | grep -Fxq "$name"; then
+    if ovs-vsctl port-to-br "$name" >/dev/null 2>&1; then
+      echo "Error: OVS port '$name' already exists without network namespace '$name'." >&2
+      echo "Remove stale port first: sudo ovs-vsctl --if-exists del-port br-int $name" >&2
+      return 1
+    fi
+    "$SCRIPT_DIR/add-vm.sh" "$name" "$lport" "$mac" "$ip" ${gw:+"$gw"}
+    return 0
+  fi
+
+  local mismatches=()
+  local br iface_id cur_mac cur_mtu
+
+  br=$(ovs-vsctl port-to-br "$name" 2>/dev/null || true)
+  if [ "$br" != "br-int" ]; then
+    mismatches+=("ovs-bridge=${br:-missing} (expected br-int)")
+  fi
+
+  iface_id=$(ovs-vsctl --if-exists get interface "$name" external_ids:iface-id 2>/dev/null | tr -d '"' || true)
+  if [ "$iface_id" != "$lport" ]; then
+    mismatches+=("iface-id=${iface_id:-missing} (expected $lport)")
+  fi
+
+  if ! ip netns exec "$name" ip link show dev "$name" >/dev/null 2>&1; then
+    mismatches+=("interface '$name' missing inside netns '$name'")
+  else
+    cur_mac=$(ip netns exec "$name" cat "/sys/class/net/$name/address" 2>/dev/null | tr '[:upper:]' '[:lower:]' || true)
+    if [ "$cur_mac" != "$(echo "$mac" | tr '[:upper:]' '[:lower:]')" ]; then
+      mismatches+=("mac=${cur_mac:-missing} (expected $mac)")
+    fi
+
+    cur_mtu=$(ip netns exec "$name" cat "/sys/class/net/$name/mtu" 2>/dev/null || true)
+    if [ "$cur_mtu" != "1400" ]; then
+      mismatches+=("mtu=${cur_mtu:-missing} (expected 1400)")
+    fi
+
+    if [ "$ip" != "dhcp" ]; then
+      if ! ip netns exec "$name" ip -4 -o addr show dev "$name" 2>/dev/null | awk '{print $4}' | grep -Fxq "$ip"; then
+        mismatches+=("ip missing $ip")
+      fi
+      if [ -n "$gw" ] && ! ip netns exec "$name" ip -4 route show default dev "$name" 2>/dev/null | grep -Eq "^default via ${gw}([[:space:]]|$)"; then
+        mismatches+=("default route missing via $gw")
+      fi
+    fi
+  fi
+
+  if [ ${#mismatches[@]} -gt 0 ]; then
+    echo "Error: existing namespace '$name' does not match expected config:" >&2
+    printf '  - %s\n' "${mismatches[@]}" >&2
+    echo "Clean up and re-run: sudo ip netns del $name && sudo ovs-vsctl --if-exists del-port br-int $name" >&2
+    return 1
+  fi
+
+  ip netns exec "$name" ip link set lo up
+  ip netns exec "$name" ip link set "$name" up
+  echo "[reuse] '$name' already exists with expected config (lport=$lport, mac=$mac, ip=$ip${gw:+, gw=$gw})"
+}
+
 case "$NODE" in
   central)
     echo "=== [central] Declaring Part 2 logical switch ls1 ==="
@@ -75,14 +140,14 @@ case "$NODE" in
     ;;
 
   host1)
-    echo "=== [host1] Creating workloads vm1 and vm3 ==="
-    "$SCRIPT_DIR/add-vm.sh" vm1 ls1-vm1 00:00:00:00:01:10 10.0.1.10/24 10.0.1.1
-    "$SCRIPT_DIR/add-vm.sh" vm3 ls2-vm3 00:00:00:00:02:10 10.0.2.10/24 10.0.2.1
+    echo "=== [host1] Ensuring workloads vm1 and vm3 ==="
+    ensure_vm vm1 ls1-vm1 00:00:00:00:01:10 10.0.1.10/24 10.0.1.1
+    ensure_vm vm3 ls2-vm3 00:00:00:00:02:10 10.0.2.10/24 10.0.2.1
     ;;
 
   host2)
-    echo "=== [host2] Creating workload vm2 ==="
-    "$SCRIPT_DIR/add-vm.sh" vm2 ls1-vm2 00:00:00:00:01:20 10.0.1.20/24 10.0.1.1
+    echo "=== [host2] Ensuring workload vm2 ==="
+    ensure_vm vm2 ls1-vm2 00:00:00:00:01:20 10.0.1.20/24 10.0.1.1
     ;;
 
   *)
