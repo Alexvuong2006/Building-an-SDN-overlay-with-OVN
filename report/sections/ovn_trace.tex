@@ -1,7 +1,65 @@
-% Phụ trách: Nguyễn Phú Đạt (24120038)
-\section{Phân tích luồng gói tin với \texttt{ovn-trace --detailed}}
+\section{Mô phỏng luồng TCP/2222 bằng ovn-trace}
 
-% TODO (Đạt):
-% - Chạy ovn-trace --detailed cho gói vm2 -> vm3 TCP/2222 bị drop (sau Part 4)
-% - Chú thích từng stage của pipeline (ls1 ingress -> lr1 -> ls2 egress, stage ACL drop)
-\textit{(Đang chờ Nguyễn Phú Đạt hoàn thiện trên nhánh \texttt{dat/part2-trace}.)}
+Trên \texttt{central}, chạy \texttt{ovn-trace --detailed --ct=new ls1}
+sau khi áp dụng cấu hình \texttt{setup} của Part 4. Gói mô phỏng là
+TCP SYN từ \texttt{vm2} (\texttt{10.0.1.20:40000}) đến \texttt{vm3}
+(\texttt{10.0.2.10:2222}), với TTL ban đầu bằng 64. Gói vào
+\texttt{ls1-vm2} và mang MAC đích của gateway
+\texttt{00:00:00:00:ff:01}.
+
+\subsection{Output từ lab}
+
+Ba dòng đầu liệt kê ACL trong Northbound DB. Phần còn lại là output
+\texttt{ovn-trace --detailed}.
+
+\lstinputlisting[style=termstyle,breakatwhitespace=false]{../logs/ovn_trace_vm2_vm3_tcp2222.txt}
+
+\subsection{Chú thích các stage}
+
+\begin{enumerate}
+  \item \textbf{Ingress của \texttt{ls1}.}
+    Bảng 0 (\texttt{ls\_in\_check\_port\_sec}) kiểm tra port security.
+    Bảng 32 (\texttt{ls\_in\_l2\_lkup}) tra MAC gateway và chọn
+    \texttt{ls1-lr1} làm cổng ra.
+
+  \item \textbf{Egress của \texttt{ls1}.}
+    Bảng 3 (\texttt{ls\_out\_pre\_lb}) xóa trạng thái conntrack đang mang
+    theo trước khi chuyển sang router. Bảng 14 và 15 kiểm tra rồi áp dụng
+    port security. Gói ra cổng patch \texttt{ls1-lr1}.
+
+  \item \textbf{Ingress của \texttt{lr1}.}
+    Bảng 0 (\texttt{lr\_in\_admission}) chấp nhận gói ở \texttt{lr1-ls1}.
+    Bảng 16 (\texttt{lr\_in\_ip\_routing}) khớp mạng
+    \texttt{10.0.2.0/24}, giảm TTL xuống 63, đặt MAC nguồn thành
+    \texttt{00:00:00:00:ff:02} và chọn \texttt{lr1-ls2}.
+    Bảng 22 (\texttt{lr\_in\_arp\_resolve}) đặt MAC đích của
+    \texttt{vm3} thành \texttt{00:00:00:00:02:10}.
+
+  \item \textbf{Egress của \texttt{lr1}.}
+    Bảng 6 (\texttt{lr\_out\_delivery}) chuyển gói ra cổng patch
+    \texttt{lr1-ls2}, đưa gói sang \texttt{ls2}.
+
+  \item \textbf{Ingress của \texttt{ls2}.}
+    Gói vào từ \texttt{ls2-lr1}, đi qua các stage kiểm tra và đến
+    bảng 32 (\texttt{ls\_in\_l2\_lkup}). MAC đích của \texttt{vm3}
+    khớp rule đặt \texttt{outport} thành \texttt{ls2-vm3}.
+
+  \item \textbf{Egress của \texttt{ls2} và quyết định drop.}
+    Bảng 2 chuẩn bị cho ACL IPv4. Bảng 4 chạy
+    \texttt{ct\_next(dnat)}, và trace tiếp tục với trạng thái
+    \texttt{new|trk}. Bảng 5 đặt cờ dùng ở lần tra ACL tiếp theo.
+    Tại bảng 6 (\texttt{ls\_out\_acl\_eval}), gói khớp
+    \texttt{outport == @pg\_web} và \texttt{ip4}. Rule ghi
+    \texttt{web-deny} với \texttt{direction=OUT},
+    \texttt{verdict=drop} và đặt \texttt{reg8[17] = 1}.
+    Bảng 8 (\texttt{ls\_out\_acl\_action}) xóa các cờ
+    \texttt{reg8[16..18]}. Flow này kết thúc mà không gọi
+    \texttt{next;} hay \texttt{output;}, nên gói bị loại tại đây,
+    trước khi được chuyển ra \texttt{vm3}.
+\end{enumerate}
+
+ACL \texttt{web-deny} có priority 1000 trong Northbound DB.
+Logical flow khớp ở bảng 6 có priority 2000 trong output trace.
+Hai ngoại lệ của \texttt{pg\_web} cho TCP/80 và ICMP từ \texttt{vm1}
+có priority 1001 trong Northbound DB. Gói TCP/2222 từ \texttt{vm2}
+không khớp hai ngoại lệ này, nên ACL \texttt{to-lport} ở đích chặn gói.

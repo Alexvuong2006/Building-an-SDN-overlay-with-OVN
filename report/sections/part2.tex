@@ -1,9 +1,61 @@
-% Phụ trách: Nguyễn Phú Đạt (24120038)
 \section{Part 2: Logical Switch và Geneve Overlay}
 
-% TODO (Đạt):
-% - Mô tả tạo ls1, ls1-vm1, ls1-vm2, chạy add-vm.sh trên host1 & host2
-% - Chèn ảnh Checkpoint 2 (Wireshark mở rộng header Geneve) từ ../screenshots/cp2_*.png
-% - Bảng đối chiếu VNI và port keys với tunnel_key trong Datapath_Binding & Port_Binding
-% - Trả lời 2 câu hỏi Part 2 (vai trò Geneve option vs VXLAN; thử MTU 1500 + ping -M do -s 1472)
-\textit{(Đang chờ Nguyễn Phú Đạt hoàn thiện trên nhánh \texttt{dat/part2-trace}.)}
+\subsection{Checkpoint 2: phân tích gói tin}
+
+Capture gồm 20 gói UDP đích 6081 giữa \texttt{host1} và \texttt{host2}, trong đó có 8 cặp ICMP Echo Request/Reply và 4 gói ARP. Ở frame 1, header IP ngoài đi từ \texttt{192.168.56.11} đến \texttt{192.168.56.12}. Frame Ethernet bên trong mang ICMP Echo Request từ \texttt{10.0.1.10} đến \texttt{10.0.1.20}, với MAC nguồn \texttt{00:00:00:00:01:10} và MAC đích \texttt{00:00:00:00:01:20}. Frame 2 là Echo Reply với các địa chỉ nguồn và đích đảo chiều.
+
+VNI quan sát được là \texttt{0x000001} ở cả hai chiều. Geneve option có class \texttt{0x0102}, type \texttt{0x80}, và 4 byte dữ liệu. OVN dành bit cao nhất, dùng 15 bit tiếp theo cho logical ingress port key và 16 bit cuối cho logical egress port key. Bảng sau giải mã các giá trị trên dây.
+
+\begin{center}
+\begin{tabular}{cclrr}
+\hline
+Frame & VNI & Dữ liệu option & Ingress & Egress \\
+\hline
+1 & 1 & \texttt{00 01 00 02} & 1 & 2 \\
+2 & 1 & \texttt{00 02 00 01} & 2 & 1 \\
+\hline
+\end{tabular}
+\end{center}
+
+Kết quả Southbound DB trên \texttt{central} xác nhận \texttt{Datapath\_Binding} của \texttt{ls1} có \texttt{tunnel\_key} bằng 1. Hai \texttt{Port\_Binding} dưới đây tham chiếu cùng UUID datapath \texttt{5b102985-5504-430b-9206-88c5cffb492b}. Kết quả \texttt{ovn-sbctl show} cũng xác nhận mỗi cổng đã bind vào chassis tương ứng.
+
+\begin{center}
+\begin{tabular}{llll}
+\hline
+Trường trên dây & Bảng Southbound & Đối tượng & Chassis \\
+\hline
+VNI 1 & \texttt{Datapath\_Binding} & \texttt{ls1} & \textemdash \\
+Port key 1 & \texttt{Port\_Binding} & \texttt{ls1-vm1} & \texttt{host1} \\
+Port key 2 & \texttt{Port\_Binding} & \texttt{ls1-vm2} & \texttt{host2} \\
+\hline
+\end{tabular}
+\end{center}
+
+Frame 1 đi từ \texttt{ls1-vm1} tới \texttt{ls1-vm2}. Frame 2 giữ nguyên VNI và đổi hai port key vì gói quay về từ \texttt{vm2} tới \texttt{vm1}. Địa chỉ Geneve của hai chassis lần lượt là \texttt{192.168.56.11} và \texttt{192.168.56.12}, khớp với địa chỉ IP ngoài trong capture.
+
+Hình~\ref{fig:cp2-geneve} minh họa frame 7, một ICMP Echo Request khác trong cùng capture. Frame này mang cùng VNI và cùng cặp port key với frame 1. Frame 8 là Echo Reply tương ứng (số thứ tự ICMP 4).
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{../screenshots/cp2_geneve_frame7.png}
+  \caption{Frame 7 trong Wireshark. Header ngoài dùng UDP 6081, VNI là \texttt{0x000001} và dữ liệu option OVN là \texttt{00010002}. Header trong mang ICMP từ \texttt{10.0.1.10} đến \texttt{10.0.1.20}.}
+  \label{fig:cp2-geneve}
+\end{figure}
+
+\subsection{Đối chiếu logical flow và OpenFlow}
+
+Trên \texttt{central}, stage ingress \texttt{ls\_in\_l2\_lkup} (table 32, priority 50) chọn \texttt{ls1-vm2} làm \texttt{outport} khi MAC đích là \texttt{00:00:00:00:01:20}. Rule đối xứng chọn \texttt{ls1-vm1} khi MAC đích là \texttt{00:00:00:00:01:10}. Đây là hai MAC đích quan sát được trong cặp ICMP của capture.
+
+Trên \texttt{host1}, OpenFlow table 44 khớp \texttt{metadata=0x1} và \texttt{reg15=0x2}, ghi giá trị 1 vào tunnel ID và giá trị 2 vào phần egress của \texttt{tun\_metadata0}. Rule đưa 15 bit ingress từ \texttt{reg14} vào các bit 16--30 của option rồi gửi qua \texttt{ovn0-host2-0}. Ở chiều về, table 0 đọc tunnel ID và hai port key trở lại metadata, \texttt{reg14} và \texttt{reg15}. Table 65 chuyển gói có \texttt{metadata=0x1} và \texttt{reg15=0x1} ra cổng cục bộ \texttt{vm1}. Các rule này giải thích cách VNI 1 và hai port key được ghi và đọc trên đường đi giữa hai chassis.
+
+\subsection{Câu hỏi Part 2}
+
+\paragraph{Vai trò của Geneve option.}
+VNI nhận diện logical datapath. Option OVN chuyển thêm định danh cổng logic của gói giữa các chassis, để phía nhận tiếp tục xử lý với đúng ngữ cảnh cổng. VXLAN chuẩn có trường VNI nhưng không có TLV tùy biến tương đương để mang cả hai khóa cổng. Khi bật chế độ VXLAN giữa các chassis, OVN phải dùng cách mã hóa hạn chế hơn và mất thông tin logical ingress port.
+
+\paragraph{MTU 1500 và ping với DF.}
+Trên \texttt{host1}, đặt MTU của interface \texttt{vm1} trong namespace \texttt{vm1} thành 1500 rồi chạy \texttt{ping -4 -c 3 -W 2 -M do -s 1472 10.0.1.20}. Kết quả là 3 gói gửi, 0 gói nhận, 3 lỗi và mất gói 100\%. Gói đầu báo \texttt{Frag needed and DF set (mtu = 1442)}. Hai lần gửi sau báo \texttt{Message too long}, phù hợp với việc hệ thống đã nhận thông tin MTU của đường đi. Khối lệnh dùng \texttt{trap} để đặt lại MTU 1400 khi thoát.
+
+Gói IPv4 bên trong dài 1500 byte, gồm 1472 byte dữ liệu, 8 byte ICMP và 20 byte IPv4. Phần đóng gói thêm 58 byte vào độ dài gói IP ngoài, gồm 14 byte Ethernet trong, 20 byte IPv4 ngoài, 8 byte UDP, 8 byte Geneve cơ bản và 8 byte option. Với underlay MTU 1500, giới hạn gói IPv4 bên trong là $1500-58=1442$ byte, đúng với MTU được báo. Tùy chọn \texttt{-M do} đặt cờ DF nên gói thử vượt giới hạn này bị loại.
+
+% Tham khảo: https://www.ovn.org/support/dist-docs/ovn-architecture.7.pdf
