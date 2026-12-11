@@ -1,0 +1,40 @@
+switch b89e4939-822f-48e6-bc44-daec987c18e9 (public)
+    port public-lr1
+        type: router
+        router-port: lr1-public
+    port public-localnet
+        type: localnet
+        addresses: ["unknown"]
+switch 6a51636e-ac35-4e27-b38f-783507428d71 (ls2)
+    port ls2-lr1
+        type: router
+        router-port: lr1-ls2
+    port ls2-vm3
+        addresses: ["00:00:00:00:02:10 10.0.2.10"]
+switch 3cba3af6-49b4-418b-8655-53bd1445825f (ls1)
+    port ls1-vm1
+        addresses: ["00:00:00:00:01:10 10.0.1.10"]
+    port ls1-vm2
+        addresses: ["00:00:00:00:01:20 10.0.1.20"]
+    port ls1-lr1
+        type: router
+        router-port: lr1-ls1
+router 5f407c16-436b-4183-9f0e-97bc208e35d3 (lr1)
+    port lr1-public
+        mac: "00:00:00:00:ff:03"
+        networks: ["172.16.0.100/24"]
+        gateway chassis: [central]
+    port lr1-ls1
+        mac: "00:00:00:00:ff:01"
+        networks: ["10.0.1.1/24"]
+    port lr1-ls2
+        mac: "00:00:00:00:ff:02"
+        networks: ["10.0.2.1/24"]
+    nat 39ac75ff-a2a6-4b60-9667-4dd1c06dfc0d
+        external ip: "172.16.0.100"
+        logical ip: "10.0.0.0/16"
+        type: "snat"
+    nat 9ff939e0-0907-4fbb-9717-e3121a660e74
+        external ip: "172.16.0.110"
+        logical ip: "10.0.1.10"
+        type: "dnat_and_snat"

@@ -1,0 +1,12 @@
+tcpdump: verbose output suppressed, use -v[v]... for full protocol decode
+listening on br-ex, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+13:16:00.599417 IP 172.16.0.100 > 172.16.0.1: ICMP echo request, id 1239, seq 1, length 64
+13:16:00.599448 IP 172.16.0.1 > 172.16.0.100: ICMP echo reply, id 1239, seq 1, length 64
+13:16:01.594596 IP 172.16.0.100 > 172.16.0.1: ICMP echo request, id 1239, seq 2, length 64
+13:16:01.594641 IP 172.16.0.1 > 172.16.0.100: ICMP echo reply, id 1239, seq 2, length 64
+13:16:02.595359 IP 172.16.0.100 > 172.16.0.1: ICMP echo request, id 1239, seq 3, length 64
+13:16:02.595387 IP 172.16.0.1 > 172.16.0.100: ICMP echo reply, id 1239, seq 3, length 64
+
+6 packets captured
+6 packets received by filter
+0 packets dropped by kernel

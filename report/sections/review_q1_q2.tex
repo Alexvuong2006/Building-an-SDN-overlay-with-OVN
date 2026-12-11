@@ -1,0 +1,58 @@
+% Phụ trách: Vương Hữu Khang (24120070)
+
+\subsection*{Câu 1: Vẽ đường đi của một gói ICMP từ \texttt{vm2} tới \texttt{172.16.0.1}}
+
+Gói ICMP Echo Request xuất phát từ \texttt{vm2} (\texttt{10.0.1.20}) trên \texttt{host2} tới \texttt{172.16.0.1} (\texttt{br-ex} trên \texttt{central}) chỉ đi qua \textbf{2 chassis}: \texttt{host2} và \texttt{central} (không đi qua \texttt{host1}). Đường đi chi tiết được minh họa ở Hình~\ref{fig:rq1-path}:
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+    font=\scriptsize,
+    box/.style={draw, rounded corners=2pt, align=center, inner sep=4pt, fill=white},
+    arr/.style={-{Stealth[length=5.5pt]}, line width=0.9pt}
+]
+    % Chassis host2
+    \draw[rounded corners=4pt, fill=gray!5, draw=black!75, line width=0.8pt] (-0.3, -2.5) rectangle (6.6, 2.3);
+    \node[anchor=north west, font=\footnotesize\bfseries] at (-0.15, 2.2) {Chassis: \texttt{host2} (192.168.56.12)};
+
+    \node[box, minimum width=2.1cm] (vm2) at (1.0, 0.7) {\textbf{vm2 (netns)} \\ \texttt{10.0.1.20}};
+    \node[box, minimum width=3.5cm] (h2br) at (4.5, 0.7) {\textbf{OVS \texttt{br-int} (host2)} \\ 1. \texttt{ls1} ingress $\to$ \texttt{ls1-lr1} \\ 2. \textbf{Routing (\texttt{lr1})}: TTL 64$\to$63 \\ route \texttt{0.0.0.0/0} $\to$ \texttt{lr1-public}};
+    \node[box, minimum width=4.6cm] (h2enc) at (3.6, -1.55) {\textbf{Geneve Encapsulation} (\texttt{ovn-centra-0}) \\ Outer: \texttt{192.168.56.12} $\to$ \texttt{192.168.56.10} (UDP 6081) \\ Inner: \texttt{10.0.1.20} $\to$ \texttt{172.16.0.1} (chưa NAT)};
+
+    \draw[arr] (vm2.east) -- (h2br.west);
+    \draw[arr] (h2br.south) -- (4.5, -0.95);
+
+    % Chassis central
+    \draw[rounded corners=4pt, fill=gray!5, draw=black!75, line width=0.8pt] (8.0, -2.5) rectangle (16.4, 2.3);
+    \node[anchor=north west, font=\footnotesize\bfseries] at (8.15, 2.2) {Chassis: \texttt{central} -- Gateway Chassis (192.168.56.10)};
+
+    \node[box, minimum width=3.6cm] (cdec) at (10.1, -1.55) {\textbf{Geneve Decapsulation} \\ nhận từ \texttt{enp0s8} (UDP 6081) \\ vào \texttt{cr-lr1-public}};
+    \node[box, minimum width=4.4cm] (cnat) at (10.5, 0.7) {\textbf{OVS \texttt{br-int} (central)} \\ 3. \textbf{SNAT (\texttt{lr\_out\_snat})}: \\ \texttt{10.0.1.20} $\to$ \texttt{172.16.0.100} \\ 4. Switch \texttt{public} $\to$ \texttt{localnet}};
+    \node[box, minimum width=2.4cm] (brex) at (14.8, 0.7) {\textbf{OVS \texttt{br-ex}} \\ \texttt{172.16.0.1} \\ nhận src \\ \texttt{172.16.0.100}};
+
+    % Tunnel arrow between host2 and central
+    \draw[arr, dashed, line width=1.1pt] (h2enc.east) -- node[above, font=\tiny\bfseries] {Underlay} node[below, font=\tiny] {Geneve} (cdec.west);
+    \draw[arr] (cdec.north) -- (10.1, -0.15);
+    \draw[arr] (cnat.east) -- node[above, font=\tiny] {patch} (brex.west);
+\end{tikzpicture}%
+}
+\caption{Đường đi của gói ICMP Echo Request từ \texttt{vm2} (\texttt{10.0.1.20}) tới \texttt{172.16.0.1}.}
+\label{fig:rq1-path}
+\end{figure}
+
+Tóm tắt vị trí thực hiện từng thao tác:
+\begin{itemize}[leftmargin=1.5em, itemsep=2pt]
+    \item \textbf{Routing:} xảy ra phân tán ngay trên \texttt{host2} (trong \texttt{br-int}) ở pipeline ingress của \texttt{lr1} (giảm TTL từ 64 xuống 63, tra bảng định tuyến \texttt{0.0.0.0/0} qua \texttt{172.16.0.1}, xác định cổng ra là \texttt{lr1-public}).
+    \item \textbf{Geneve encapsulation:} xảy ra tại \texttt{host2} khi chuyển gói tin tới cổng \texttt{cr-lr1-public} nằm trên \texttt{central} (outer IP \texttt{192.168.56.12} $\to$ \texttt{192.168.56.10}, UDP \texttt{6081}).
+    \item \textbf{NAT (SNAT):} xảy ra tập trung trên gateway chassis \texttt{central} sau khi giải đóng gói Geneve, tại stage \texttt{lr\_out\_snat} (đổi IP nguồn \texttt{10.0.1.20} $\to$ \texttt{172.16.0.100} và ghi conntrack), rồi đẩy qua \texttt{public-localnet} sang \texttt{br-ex}.
+    \item \textbf{Chiều trả lời (ICMP Echo Reply):} \texttt{172.16.0.1} gửi reply về \texttt{172.16.0.100} trên \texttt{br-ex} $\to$ \texttt{central} thực hiện \texttt{lr\_in\_unsnat} đổi đích về \texttt{10.0.1.20} $\to$ \texttt{lr1} định tuyến về \texttt{ls1-vm2} $\to$ đóng gói Geneve \texttt{192.168.56.10} $\to$ \texttt{192.168.56.12} $\to$ \texttt{host2} giải đóng gói và giao cho \texttt{vm2}.
+\end{itemize}
+
+\subsection*{Câu 2: Vì sao OVN dùng 2 database và \texttt{ovn-northd} dịch NB $\to$ SB thay vì để từng \texttt{ovn-controller} đọc NB trực tiếp?}
+
+\begin{enumerate}[leftmargin=1.5em, itemsep=3pt]
+    \item \textbf{Tránh tính toán trùng lặp trên hàng nghìn hypervisor:} Việc biên dịch cấu hình logic (switch, router, ACL, port group, NAT, LB) sang hàng trăm/hàng nghìn logical flows đòi hỏi chi phí CPU lớn. Nếu mỗi \texttt{ovn-controller} tự đọc NB DB và tự tính toán thì toàn bộ $N$ hypervisor phải làm lại cùng một công việc, tốn tài nguyên của máy chủ chạy VM và dễ gây trễ hội tụ. Với kiến trúc 2 DB, \texttt{ovn-northd} chỉ biên dịch \textit{một lần duy nhất} từ NB sang SB.
+    \item \textbf{Tách biệt tầng ý định (intent) và trạng thái vật lý (runtime state):} NB DB chỉ chứa cấu hình logic mà CMS (OpenStack/Kubernetes) mong muốn, hoàn toàn không chứa thông tin chassis, IP tunnel hay \texttt{Port\_Binding}. Ngược lại, SB DB là nơi kết hợp giữa logical flows (do \texttt{ovn-northd} ghi) và trạng thái vật lý thực tế (do các \texttt{ovn-controller} cập nhật lên như \texttt{Chassis}, \texttt{Encap}, \texttt{Port\_Binding}). Tách hai DB giúp CMS không bị ảnh hưởng bởi tần suất ghi cao từ hàng nghìn chassis.
+    \item \textbf{Đảm bảo tính nhất quán và bảo mật:} Mọi hypervisor đều đọc chung một tập logical flow chuẩn hóa từ SB DB nên không xảy ra sai lệch logic giữa các node. Đồng thời, các hypervisor chỉ cần quyền truy cập tới SB DB, tách biệt hoàn toàn khỏi NB DB (nơi nắm quyền thay đổi toàn bộ chính sách mạng).
+\end{enumerate}
