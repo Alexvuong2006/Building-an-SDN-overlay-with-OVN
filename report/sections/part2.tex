@@ -1,4 +1,4 @@
-\section{Logical switch và Geneve overlay}
+\section{Part 2: Logical Switch và Geneve Overlay}
 
 \subsection{Checkpoint 2: phân tích gói tin}
 
@@ -57,13 +57,5 @@ VNI nhận diện logical datapath. Option OVN chuyển thêm định danh cổn
 Trên \texttt{host1}, đặt MTU của interface \texttt{vm1} trong namespace \texttt{vm1} thành 1500 rồi chạy \texttt{ping -4 -c 3 -W 2 -M do -s 1472 10.0.1.20}. Kết quả là 3 gói gửi, 0 gói nhận, 3 lỗi và mất gói 100\%. Gói đầu báo \texttt{Frag needed and DF set (mtu = 1442)}. Hai lần gửi sau báo \texttt{Message too long}, phù hợp với việc hệ thống đã nhận thông tin MTU của đường đi. Khối lệnh dùng \texttt{trap} để đặt lại MTU 1400 khi thoát.
 
 Gói IPv4 bên trong dài 1500 byte, gồm 1472 byte dữ liệu, 8 byte ICMP và 20 byte IPv4. Phần đóng gói thêm 58 byte vào độ dài gói IP ngoài, gồm 14 byte Ethernet trong, 20 byte IPv4 ngoài, 8 byte UDP, 8 byte Geneve cơ bản và 8 byte option. Với underlay MTU 1500, giới hạn gói IPv4 bên trong là $1500-58=1442$ byte, đúng với MTU được báo. Tùy chọn \texttt{-M do} đặt cờ DF nên gói thử vượt giới hạn này bị loại.
-
-\subsection{Câu hỏi ôn tập RQ3 và RQ4}
-
-\paragraph{RQ3. OVN và OpenFlow controller kiểu POX.}
-Với ứng dụng POX điều khiển OpenFlow trực tiếp, controller gửi thông điệp \texttt{FlowMod} tới từng switch và switch cài rule. Với OVN, \texttt{ovn-northd} dịch cấu hình Northbound thành logical flows và ghi vào Southbound DB. \texttt{ovn-controller} trên từng chassis chuyển các thông tin liên quan thành rule OpenFlow và cài vào OVS cục bộ. Ở quy mô 1.000 hypervisor, OVN phân tán việc biên dịch và cài rule theo chassis nên có khả năng mở rộng tốt hơn một POX controller tập trung phải lập trình từng switch. Southbound DB và \texttt{ovn-northd} vẫn phải được thiết kế đủ tải cho quy mô đó.
-
-\paragraph{RQ4. Lý do dùng Geneve.}
-Geneve giữ VNI cho datapath và có TLV để mang định danh ingress và egress. VXLAN thuần giữa các chassis không giữ được đủ ngữ cảnh này. Tài liệu OVN nêu các giới hạn khi bật VXLAN làm encapsulation trong cụm, gồm không hỗ trợ ACL khớp logical ingress port identifier, giới hạn mạng và cổng, và không hỗ trợ OVN interconnection.
 
 % Tham khảo: https://www.ovn.org/support/dist-docs/ovn-architecture.7.pdf
