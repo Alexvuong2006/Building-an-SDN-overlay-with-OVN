@@ -4,78 +4,83 @@
 
 \subsection{DHCP native trên ls2}
 
-Logical port \texttt{ls2-vm4} trên \texttt{ls2} khai báo MAC \texttt{00:00:00:00:02:20} và IPv4 \texttt{10.0.2.20}. Port tham chiếu bản ghi \texttt{DHCP\_Options} có CIDR \texttt{10.0.2.0/24}, router và server ID \texttt{10.0.2.1}, server MAC \texttt{00:00:00:00:ff:02} và lease 3600 giây. Namespace \texttt{vm4} được gắn vào \texttt{host2} rồi chạy \texttt{dhclient} để nhận cấu hình.
+Logical port \texttt{ls2-vm4} trên \texttt{ls2} có MAC \texttt{00:00:00:00:02:20} và địa chỉ \texttt{10.0.2.20}. Bản ghi \texttt{DHCP\_Options} định nghĩa CIDR \texttt{10.0.2.0/24}, gateway và server ID \texttt{10.0.2.1}, cùng lease 3600 giây.
 
-Để kiểm tra nơi trả lời DHCP, bắt UDP 67/68 trong namespace \texttt{vm4} và UDP 6081 trên NIC underlay của \texttt{host2} trong cùng khoảng thời gian. Nếu thấy DHCP trong namespace và không thấy DHCP bên trong Geneve, hai capture phù hợp với việc \texttt{ovn-controller} ở \texttt{host2} trả lời tại chỗ. Đối chiếu capture underlay bằng display filter sau trong Wireshark.
+Trên \texttt{host2}, \texttt{dhclient} báo nhận \texttt{DHCPACK} từ \texttt{10.0.2.1} và bind \texttt{10.0.2.20}. Kết quả \texttt{ip addr} xác nhận \texttt{10.0.2.20/24} trên \texttt{vm4}, còn \texttt{ip route} ghi \texttt{default via 10.0.2.1 dev vm4}. Hình~\ref{fig:thuong-cp5-lease} hiển thị ba kết quả này. Output gốc nằm trong \path{logs/cp5_dhclient.txt}.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\linewidth]{../screenshots/cp5_dhcp.png}
+  \caption{vm4 nhận lease 10.0.2.20/24 và default route qua 10.0.2.1 trên host2}
+  \label{fig:thuong-cp5-lease}
+\end{figure}
+
+\paragraph{Đối chiếu capture trong namespace và trên underlay.}
+Capture tại interface \texttt{vm4} trên \texttt{host2} có hai Discover, hai Offer, một Request và một ACK. Offer và ACK báo IP \texttt{10.0.2.20}, gateway \texttt{10.0.2.1} và lease 3600 giây. Hình~\ref{fig:thuong-cp5-capture-vm4} minh họa trao đổi này, với log đầy đủ ở \path{logs/cp5_dhcp_vm4_capture.txt}.
+
+Tệp \path{captures/cp5_host2_geneve.pcap} có bốn frame Geneve qua UDP/6081, VNI \texttt{0x000001}. Payload là hai ICMP echo request \texttt{vm2} $\to$ \texttt{vm1} và hai echo reply. Chạy bộ lọc sau trên pcap cho 0 frame khớp.
 
 \begin{lstlisting}[style=termstyle]
-geneve && (udp.port == 67 || udp.port == 68)
+tshark -r captures/cp5_host2_geneve.pcap \
+  -Y 'geneve && (udp.port == 67 || udp.port == 68)' \
+  -T fields -e frame.number
 \end{lstlisting}
 
-\IfFileExists{../screenshots/cp5_dhcp.png}{%
-  \begin{figure}[H]
-    \centering
-    \includegraphics[width=0.92\linewidth]{../screenshots/cp5_dhcp.png}
-    \caption{DHCP lease, địa chỉ và default route của vm4 trên host2}
-  \end{figure}
-}{}
+Gói DHCP thấy tại \texttt{vm4}, còn bốn frame Geneve trong pcap là lưu lượng ICMP đối chứng. Hai quan sát phù hợp với việc \texttt{ovn-controller} trên \texttt{host2} trả lời DHCP tại chỗ. Số 0 chỉ áp dụng cho các frame đã lưu trong pcap.
 
-\subsection{Load balancing theo kết nối TCP}
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth,height=0.58\textheight,keepaspectratio]{../screenshots/cp5_terB.png}
+  \caption{Capture UDP/67--68 trong vm4 ghi nhận Discover, Offer, Request và ACK}
+  \label{fig:thuong-cp5-capture-vm4}
+\end{figure}
 
-Load balancer \texttt{lb-web} được gắn vào \texttt{ls2} với VIP \texttt{10.0.100.100:80}. Hai backend là \texttt{10.0.1.10:80} và \texttt{10.0.1.20:80} trên \texttt{ls1}. Mỗi backend trả về nội dung mang tên riêng để đếm phản hồi. Kiểm tra trực tiếp hai backend từ \texttt{vm4}, sau đó tạo 10 kết nối riêng tới VIP, đếm bằng \texttt{sort} và \texttt{uniq -c}, rồi đọc conntrack trên \texttt{host2}.
+\subsection{Kiểm thử VIP và conntrack}
 
-\subsection{Checkpoint 5}
+Load balancer \texttt{lb-web} gắn vào \texttt{ls2} với VIP \texttt{10.0.100.100:80}. Hai backend là \texttt{10.0.1.10} và \texttt{10.0.1.20}, cùng dùng TCP/80. Từ \texttt{vm4} trên \texttt{host2}, vòng thử mở 10 kết nối riêng tới VIP. Bảng đếm ghi 5 phản hồi từ \texttt{vm1}, 5 từ \texttt{vm2} và 0 lần lỗi. Đây là kết quả của mẫu đã đo.
 
-\begin{tabularx}{\linewidth}{|l|X|X|}
-  \hline
-  \textbf{Minh chứng} & \textbf{Mong đợi} & \textbf{Kết quả thực tế} \\ \hline
-  DHCP lease & \texttt{10.0.2.20/24}, default via \texttt{10.0.2.1} & Chưa điền \\ \hline
-  Capture DHCP & DHCP trong \texttt{vm4}, không thấy DHCP bên trong Geneve & Chưa điền \\ \hline
-  Phân phối HTTP & Xuất hiện cả hai backend & Chưa điền số lần cho từng backend và số lỗi \\ \hline
-  Conntrack VIP & Tuple \texttt{orig} có đích VIP, tuple \texttt{reply} có nguồn là backend & Chưa gắn dòng conntrack \\ \hline
-\end{tabularx}
+Hình~\ref{fig:thuong-cp5-lb} chứa bảng đếm và log conntrack. Cả 10 tuple \texttt{orig} có đích \texttt{10.0.100.100}. Địa chỉ nguồn trong tuple \texttt{reply} cho biết backend được chọn. Bảng~\ref{tab:thuong-cp5-ct} trích một ánh xạ DNAT tới mỗi backend.
 
-\IfFileExists{../logs/cp5_dhclient.txt}{%
-  \lstinputlisting[style=termstyle]{../logs/cp5_dhclient.txt}
-}{\textit{Chưa gắn output \texttt{dhclient} thực tế.}}
+\begin{table}[htbp]
+  \centering
+  \caption{Hai ánh xạ điển hình trong conntrack trên host2}
+  \label{tab:thuong-cp5-ct}
+  \begin{tabularx}{\linewidth}{|c|X|X|}
+    \hline
+    \textbf{Cổng nguồn vm4} & \textbf{Đích trong orig} & \textbf{Nguồn trong reply} \\ \hline
+    \texttt{60478} & \texttt{10.0.100.100:80} & \texttt{10.0.1.20:80} (\texttt{vm2}) \\ \hline
+    \texttt{60520} & \texttt{10.0.100.100:80} & \texttt{10.0.1.10:80} (\texttt{vm1}) \\ \hline
+  \end{tabularx}
+\end{table}
 
-\IfFileExists{../logs/cp5_lb_counts.txt}{%
-  \lstinputlisting[style=termstyle]{../logs/cp5_lb_counts.txt}
-}{\textit{Chưa gắn bảng đếm phản hồi thực tế.}}
-
-\IfFileExists{../logs/cp5_lb_conntrack.txt}{%
-  \lstinputlisting[style=termstyle]{../logs/cp5_lb_conntrack.txt}
-}{\textit{Chưa gắn dòng conntrack của VIP.}}
-
-\IfFileExists{../screenshots/cp5_lb.png}{%
-  \begin{figure}[H]
-    \centering
-    \includegraphics[width=0.92\linewidth]{../screenshots/cp5_lb.png}
-    \caption{Phân phối backend và conntrack của VIP trên host2}
-  \end{figure}
-}{}
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{../screenshots/cp5_lb.png}
+  \caption{Mười kết nối tới VIP, mỗi backend phục vụ năm lần, kèm conntrack trên host2}
+  \label{fig:thuong-cp5-lb}
+\end{figure}
 
 \subsection{Giải thích kết quả}
 
-\paragraph{Địa chỉ được cấp qua DHCP.}
-Trong cấu hình tĩnh của lab, \texttt{10.0.2.20} đến từ trường \texttt{addresses} của \texttt{ls2-vm4}. Bản ghi \texttt{DHCP\_Options} cung cấp subnet, gateway, thời hạn lease và thông tin của DHCP server. Với cấu hình \texttt{dynamic} và \texttt{other\_config:subnet}, IPAM của OVN chọn IP còn trống và ghi vào \texttt{dynamic\_addresses}. DHCP sử dụng địa chỉ đã được cấp cho logical port.
+\paragraph{Nguồn địa chỉ DHCP.}
+Địa chỉ \texttt{10.0.2.20} đến từ trường \texttt{addresses} của \texttt{ls2-vm4}. Bản ghi \texttt{DHCP\_Options} cung cấp thông số DHCP như subnet, gateway và thời hạn lease. Khi đặt port ở chế độ \texttt{dynamic} và khai báo \texttt{other\_config:subnet}, IPAM của OVN chọn địa chỉ còn trống và ghi vào \texttt{dynamic\_addresses}. DHCP cấp địa chỉ được gán cho logical port.
 
-\paragraph{VIP khác subnet và vị trí DNAT.}
-\texttt{vm4} gửi gói IP đích \texttt{10.0.100.100} qua gateway mặc định. Địa chỉ MAC đích trong frame là MAC của cổng router \texttt{10.0.2.1}. Gói vào ingress pipeline của \texttt{ls2} trên \texttt{host2}. Stage \texttt{ls\_in\_lb} chọn backend cho kết nối mới và DNAT trước khi \texttt{lr1} định tuyến tới \texttt{ls1}. Tên stage có thể đối chiếu trong \texttt{ovn-sbctl lflow-list ls2}.
+\paragraph{VIP khác subnet và điểm DNAT.}
+\texttt{vm4} dùng default route qua \texttt{10.0.2.1}, nên frame có MAC đích của cổng router trong khi IP đích vẫn là VIP. Gói đi vào ingress của \texttt{ls2} trên \texttt{host2}. Log logical flow cho thấy bảng 12 (\texttt{ls\_in\_lb}) khớp \texttt{ct.new}, IP đích \texttt{10.0.100.100} và TCP/80, rồi gọi \texttt{ct\_lb\_mark} với hai backend. OVN chọn backend và DNAT tại \texttt{host2} trước khi \texttt{lr1} định tuyến gói tới \texttt{ls1}. Flow được lưu trong \path{logs/cp5_lb_lflow.txt}.
 
-\paragraph{Chọn backend và giữ backend theo kết nối.}
-Với cấu hình mặc định của lab, việc chọn backend dùng hash theo luồng, có các trường như IP nguồn, IP đích, giao thức và hai cổng TCP. Khi chạy từng lệnh \texttt{curl} riêng, cổng TCP nguồn thường thay đổi theo kết nối mới, nên cả hai backend có thể được chọn. Conntrack lưu ánh xạ NAT cho từng kết nối, giữ cùng backend cho các gói về sau của kết nối đó và dịch chiều phản hồi về VIP. Với một mẫu nhỏ, hai số đếm có thể khác nhau.
+\paragraph{Hash theo luồng và tính nhất quán theo kết nối.}
+Với cấu hình mặc định của lab, hash dùng các trường của luồng như IP nguồn, IP đích, giao thức và hai cổng TCP. Hai kết nối trong Bảng~\ref{tab:thuong-cp5-ct} có cổng nguồn khác nhau và đi tới hai backend khác nhau. Conntrack lưu ánh xạ NAT sau khi chọn backend, giữ ánh xạ cho các gói thuộc cùng kết nối và dịch chiều phản hồi về VIP.
+
+\subsection*{Troubleshooting}
+
+\begin{tabularx}{\linewidth}{|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|>{\raggedright\arraybackslash}X|}
+  \hline
+  \textbf{Vấn đề} & \textbf{Xử lý} & \textbf{Kiểm tra sau xử lý} \\ \hline
+  NIC Host-only của \texttt{host1} từng được gán nhầm \texttt{192.168.56.10/24}. &
+  Dùng \texttt{ip -br -4 addr} để đối chiếu, gỡ IP tạm và đặt địa chỉ theo vai trò. &
+  Pcap đối chứng ghi hai đầu Geneve là \texttt{192.168.56.11} và \texttt{192.168.56.12}. \\ \hline
+\end{tabularx}
 
 \href{https://www.ovn.org/support/dist-docs/ovn-nb.5.html}{Tài liệu DHCP và load balancing của OVN}.
 \href{https://docs.ovn.org/en/latest/ref/ovn-logical-flows.7.html}{Các stage của logical pipeline}.
 \href{https://docs.openvswitch.org/en/stable/faq/openflow/}{Cách Open vSwitch chọn bucket cho một luồng}.
-
-\subsection*{Troubleshooting}
-
-Ghi bảng này nếu phát sinh lỗi khi thực hành.
-
-\begin{tabularx}{\linewidth}{|X|X|X|X|}
-  \hline
-  \textbf{Triệu chứng} & \textbf{Lệnh kiểm tra} & \textbf{Nguyên nhân xác nhận} & \textbf{Kết quả sau khi sửa} \\ \hline
-  Chờ kết quả lab & & & \\ \hline
-\end{tabularx}
