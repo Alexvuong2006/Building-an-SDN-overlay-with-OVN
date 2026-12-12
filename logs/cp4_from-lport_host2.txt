@@ -1,0 +1,1 @@
+2026-12-12T03:57:36.127Z|00005|acl_log(ovn_pinctrl0)|INFO|name="vm2-deny-2222", verdict=drop, severity=warning, direction=from-lport: tcp,vlan_tci=0x0000,dl_src=00:00:00:00:01:20,dl_dst=00:00:00:00:ff:01,nw_src=10.0.1.20,nw_dst=10.0.2.10,nw_tos=0,nw_ecn=0,nw_ttl=64,nw_frag=no,tp_src=53908,tp_dst=2222,tcp_flags=syn

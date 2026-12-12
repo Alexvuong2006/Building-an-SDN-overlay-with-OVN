@@ -1,0 +1,2 @@
+  table=7 (ls_in_pre_stateful ), priority=120  , match=(reg0[2] == 1 && ip4.dst == 10.0.100.100 && tcp.dst == 80), action=(reg1 = 10.0.100.100; reg2[0..15] = 80; ct_lb_mark;)
+  table=12(ls_in_lb           ), priority=120  , match=(ct.new && ip4.dst == 10.0.100.100 && tcp.dst == 80), action=(reg0[1] = 0; ct_lb_mark(backends=10.0.1.10:80,10.0.1.20:80);)

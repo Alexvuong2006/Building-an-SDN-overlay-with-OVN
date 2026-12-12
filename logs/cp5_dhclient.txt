@@ -1,0 +1,18 @@
+host2
+Internet Systems Consortium DHCP Client 4.4.1
+Copyright 2004-2018 Internet Systems Consortium.
+All rights reserved.
+For info, please visit https://www.isc.org/software/dhcp/
+
+Listening on LPF/vm4/00:00:00:00:02:20
+Sending on   LPF/vm4/00:00:00:00:02:20
+Sending on   Socket/fallback
+DHCPDISCOVER on vm4 to 255.255.255.255 port 67 interval 3 (xid=0xc0d9660d)
+DHCPDISCOVER on vm4 to 255.255.255.255 port 67 interval 8 (xid=0xc0d9660d)
+DHCPOFFER of 10.0.2.20 from 10.0.2.1
+DHCPREQUEST for 10.0.2.20 on vm4 to 255.255.255.255 port 67 (xid=0xd66d9c0)
+DHCPACK of 10.0.2.20 from 10.0.2.1 (xid=0xc0d9660d)
+bound to 10.0.2.20 -- renewal in 1514 seconds.
+vm4              UNKNOWN        10.0.2.20/24 
+default via 10.0.2.1 dev vm4 
+10.0.2.0/24 dev vm4 proto kernel scope link src 10.0.2.20 

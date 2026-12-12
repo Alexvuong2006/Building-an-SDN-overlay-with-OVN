@@ -1,0 +1,1 @@
+2026-12-12T03:51:26.775Z|00007|acl_log(ovn_pinctrl0)|INFO|name="web-deny", verdict=drop, severity=warning, direction=to-lport: icmp,vlan_tci=0x0000,dl_src=00:00:00:00:ff:02,dl_dst=00:00:00:00:02:10,nw_src=10.0.1.20,nw_dst=10.0.2.10,nw_tos=0,nw_ecn=0,nw_ttl=63,nw_frag=no,icmp_type=8,icmp_code=0
