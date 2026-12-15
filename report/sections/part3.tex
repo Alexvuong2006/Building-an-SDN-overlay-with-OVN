@@ -12,8 +12,9 @@ Kiểm thử hai trường hợp ping từ \texttt{host1} đồng thời chạy 
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.95\textwidth]{../screenshots/cp3_distributed_routing.png}
-    \caption{Kiểm chứng định tuyến phân tán: \texttt{vm1} $\to$ \texttt{vm3} (cùng host, 0 gói Geneve) và \texttt{vm3} $\to$ \texttt{vm2} (khác host, đi qua Geneve).}
+    \includegraphics[width=0.95\textwidth]{../screenshots/cp3_routing_vm1_vm3.png}\par\smallskip
+    \includegraphics[width=0.95\textwidth]{../screenshots/cp3_routing_vm3_vm2.png}
+    \caption{Kiểm chứng định tuyến phân tán trên \texttt{host1}: \texttt{vm1} $\to$ \texttt{vm3} cùng host (trên, 0 gói Geneve) và \texttt{vm3} $\to$ \texttt{vm2} khác host (dưới, 6 gói Geneve).}
     \label{fig:cp3-routing}
 \end{figure}
 
@@ -28,15 +29,17 @@ Trên \texttt{central}, tạo bridge \texttt{br-ex} với IP \texttt{172.16.0.1/
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.95\textwidth]{../screenshots/cp3_snat_br_ex.png}
-    \caption{Checkpoint 3 (SNAT): \texttt{vm2} ping \texttt{172.16.0.1} thành công và \texttt{tcpdump} trên \texttt{br-ex} thấy nguồn là \texttt{172.16.0.100}.}
+    \includegraphics[width=0.95\textwidth]{../screenshots/cp3_snat_host2.png}\par\smallskip
+    \includegraphics[width=0.95\textwidth]{../screenshots/cp3_snat_central.png}
+    \caption{Checkpoint 3 (SNAT): \texttt{vm2} trên \texttt{host2} ping \texttt{172.16.0.1} thành công (trên) và \texttt{tcpdump} trên \texttt{br-ex} của \texttt{central} thấy nguồn là \texttt{172.16.0.100} (dưới).}
     \label{fig:cp3-snat}
 \end{figure}
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.95\textwidth]{../screenshots/cp3_dnat_floating_ip.png}
-    \caption{Checkpoint 3 (DNAT): \texttt{central} ping floating IP \texttt{172.16.0.110} được \texttt{vm1} (\texttt{10.0.1.10}) trên \texttt{host1} trực tiếp trả lời (khớp ICMP \texttt{id 1253}).}
+    \includegraphics[width=0.95\textwidth]{../screenshots/cp3_dnat_central.png}\par\smallskip
+    \includegraphics[width=0.95\textwidth]{../screenshots/cp3_dnat_host1.png}
+    \caption{Checkpoint 3 (DNAT): \texttt{central} ping floating IP \texttt{172.16.0.110} kèm \texttt{tcpdump} trên \texttt{br-ex} (trên) được \texttt{vm1} (\texttt{10.0.1.10}) trên \texttt{host1} trực tiếp trả lời (dưới, khớp ICMP \texttt{id 3126}).}
     \label{fig:cp3-dnat}
 \end{figure}
 

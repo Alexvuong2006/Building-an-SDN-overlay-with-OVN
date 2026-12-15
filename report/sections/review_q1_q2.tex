@@ -18,7 +18,7 @@ Gói ICMP Echo Request xuất phát từ \texttt{vm2} (\texttt{10.0.1.20}) trên
 
     \node[box, minimum width=2.1cm] (vm2) at (1.0, 0.7) {\textbf{vm2 (netns)} \\ \texttt{10.0.1.20}};
     \node[box, minimum width=3.6cm] (h2br) at (4.6, 0.7) {\textbf{OVS \texttt{br-int} (host2)} \\ 1. \texttt{ls1} ingress $\to$ \texttt{ls1-lr1} \\ 2. \textbf{Routing (\texttt{lr1})}: TTL 64$\to$63 \\ route \texttt{0.0.0.0/0} $\to$ \texttt{lr1-public}};
-    \node[box, minimum width=4.8cm] (h2enc) at (3.6, -1.55) {\textbf{Geneve Encapsulation} (\texttt{ovn-centra-0}) \\ Outer: \texttt{192.168.56.12} $\to$ \texttt{192.168.56.10} (UDP 6081) \\ Inner: \texttt{10.0.1.20} $\to$ \texttt{172.16.0.1} (chưa NAT)};
+    \node[box, minimum width=4.8cm] (h2enc) at (3.6, -1.55) {\textbf{Geneve Encapsulation} (\texttt{ovn0-centr-0}) \\ Outer: \texttt{192.168.56.12} $\to$ \texttt{192.168.56.10} (UDP 6081) \\ Inner: \texttt{10.0.1.20} $\to$ \texttt{172.16.0.1} (chưa NAT)};
 
     \draw[arr] (vm2.east) -- (h2br.west);
     \draw[arr] (h2br.south) -- (4.6, -0.92);
