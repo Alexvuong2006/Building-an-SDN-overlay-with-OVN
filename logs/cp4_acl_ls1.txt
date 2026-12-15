@@ -1,0 +1,1 @@
+from-lport  1100 (inport == "ls1-vm2" && ip4.dst == 10.0.2.10 && tcp.dst == 2222) drop log(name=vm2-deny-2222,severity=warning)

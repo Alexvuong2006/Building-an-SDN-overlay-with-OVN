@@ -10,5 +10,6 @@ Geneve giữ VNI cho datapath và có TLV để mang định danh ingress và eg
 
 % Tham khảo: https://www.ovn.org/support/dist-docs/ovn-architecture.7.pdf
 
-\subsection*{Câu 5 (Văn Duy Thường)}
-\textit{(Nêu 1 tính năng OVN thay thế thiết bị mạng truyền thống và 1 rủi ro khi phân tán nó trên mọi host.)}
+\subsection*{Câu 5: Firewall phân tán và rủi ro đồng bộ}
+
+ACL của OVN có thể đảm nhiệm vai trò của một firewall chuyên dụng. Trong lab, luật \texttt{to-lport} bảo vệ \texttt{vm3} được biến thành OpenFlow và thực thi ngay trên \texttt{host1}, nơi logical port \texttt{ls2-vm3} được bind. Một rủi ro của mô hình phân tán là host mất đồng bộ với OVN Southbound DB có thể tiếp tục áp dụng các flow cũ. Khi đó, cùng một chính sách có thể được thực thi khác nhau trên các host cho đến khi controller cập nhật lại flow.

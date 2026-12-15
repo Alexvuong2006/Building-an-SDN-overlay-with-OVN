@@ -1,0 +1,72 @@
+tcpdump: listening on vm4, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+04:03:32.864796 IP (tos 0x10, ttl 128, id 0, offset 0, flags [none], proto UDP (17), length 328)
+    0.0.0.0.68 > 255.255.255.255.67: [udp sum ok] BOOTP/DHCP, Request from 00:00:00:00:02:20, length 300, xid 0xc0d9660d, Flags [none] (0x0000)
+	  Client-Ethernet-Address 00:00:00:00:02:20
+	  Vendor-rfc1048 Extensions
+	    Magic Cookie 0x63825363
+	    DHCP-Message (53), length 1: Discover
+	    Hostname (12), length 5: "host2"
+	    Parameter-Request (55), length 13: 
+	      Subnet-Mask (1), BR (28), Time-Zone (2), Default-Gateway (3)
+	      Domain-Name (15), Domain-Name-Server (6), Unknown (119), Hostname (12)
+	      Netbios-Name-Server (44), Netbios-Scope (47), MTU (26), Classless-Static-Route (121)
+	      NTP (42)
+04:03:32.866991 IP (tos 0x10, ttl 128, id 0, offset 0, flags [none], proto UDP (17), length 304)
+    10.0.2.1.67 > 10.0.2.20.68: [no cksum] BOOTP/DHCP, Reply, length 276, xid 0xc0d9660d, Flags [none] (0x0000)
+	  Your-IP 10.0.2.20
+	  Client-Ethernet-Address 00:00:00:00:02:20
+	  Vendor-rfc1048 Extensions
+	    Magic Cookie 0x63825363
+	    DHCP-Message (53), length 1: Offer
+	    Lease-Time (51), length 4: 3600
+	    Subnet-Mask (1), length 4: 255.255.255.0
+	    Default-Gateway (3), length 4: 10.0.2.1
+	    Server-ID (54), length 4: 10.0.2.1
+04:03:35.387335 IP (tos 0x10, ttl 128, id 0, offset 0, flags [none], proto UDP (17), length 328)
+    0.0.0.0.68 > 255.255.255.255.67: [udp sum ok] BOOTP/DHCP, Request from 00:00:00:00:02:20, length 300, xid 0xc0d9660d, secs 3, Flags [none] (0x0000)
+	  Client-Ethernet-Address 00:00:00:00:02:20
+	  Vendor-rfc1048 Extensions
+	    Magic Cookie 0x63825363
+	    DHCP-Message (53), length 1: Discover
+	    Hostname (12), length 5: "host2"
+	    Parameter-Request (55), length 13: 
+	      Subnet-Mask (1), BR (28), Time-Zone (2), Default-Gateway (3)
+	      Domain-Name (15), Domain-Name-Server (6), Unknown (119), Hostname (12)
+	      Netbios-Name-Server (44), Netbios-Scope (47), MTU (26), Classless-Static-Route (121)
+	      NTP (42)
+04:03:35.390347 IP (tos 0x10, ttl 128, id 0, offset 0, flags [none], proto UDP (17), length 304)
+    10.0.2.1.67 > 10.0.2.20.68: [no cksum] BOOTP/DHCP, Reply, length 276, xid 0xc0d9660d, secs 3, Flags [none] (0x0000)
+	  Your-IP 10.0.2.20
+	  Client-Ethernet-Address 00:00:00:00:02:20
+	  Vendor-rfc1048 Extensions
+	    Magic Cookie 0x63825363
+	    DHCP-Message (53), length 1: Offer
+	    Lease-Time (51), length 4: 3600
+	    Subnet-Mask (1), length 4: 255.255.255.0
+	    Default-Gateway (3), length 4: 10.0.2.1
+	    Server-ID (54), length 4: 10.0.2.1
+04:03:35.390621 IP (tos 0x10, ttl 128, id 0, offset 0, flags [none], proto UDP (17), length 328)
+    0.0.0.0.68 > 255.255.255.255.67: [udp sum ok] BOOTP/DHCP, Request from 00:00:00:00:02:20, length 300, xid 0xc0d9660d, secs 3, Flags [none] (0x0000)
+	  Client-Ethernet-Address 00:00:00:00:02:20
+	  Vendor-rfc1048 Extensions
+	    Magic Cookie 0x63825363
+	    DHCP-Message (53), length 1: Request
+	    Server-ID (54), length 4: 10.0.2.1
+	    Requested-IP (50), length 4: 10.0.2.20
+	    Hostname (12), length 5: "host2"
+	    Parameter-Request (55), length 13: 
+	      Subnet-Mask (1), BR (28), Time-Zone (2), Default-Gateway (3)
+	      Domain-Name (15), Domain-Name-Server (6), Unknown (119), Hostname (12)
+	      Netbios-Name-Server (44), Netbios-Scope (47), MTU (26), Classless-Static-Route (121)
+	      NTP (42)
+04:03:35.391878 IP (tos 0x10, ttl 128, id 0, offset 0, flags [none], proto UDP (17), length 304)
+    10.0.2.1.67 > 10.0.2.20.68: [no cksum] BOOTP/DHCP, Reply, length 276, xid 0xc0d9660d, secs 3, Flags [none] (0x0000)
+	  Your-IP 10.0.2.20
+	  Client-Ethernet-Address 00:00:00:00:02:20
+	  Vendor-rfc1048 Extensions
+	    Magic Cookie 0x63825363
+	    DHCP-Message (53), length 1: ACK
+	    Lease-Time (51), length 4: 3600
+	    Subnet-Mask (1), length 4: 255.255.255.0
+	    Default-Gateway (3), length 4: 10.0.2.1
+	    Server-ID (54), length 4: 10.0.2.1
