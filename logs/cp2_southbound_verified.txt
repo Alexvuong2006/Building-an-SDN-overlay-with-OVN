@@ -1,0 +1,21 @@
+Checkpoint 2 — dữ liệu nhìn thấy trong ảnh console central do Nguyễn Phú Đạt cung cấp.
+Bản chép các trường dùng để đối chiếu, không phải file output gốc.
+
+ovn-sbctl show
+  host1    Geneve 192.168.56.11    Port_Binding ls1-vm1
+  host2    Geneve 192.168.56.12    Port_Binding ls1-vm2
+  central  Geneve 192.168.56.10
+
+Datapath_Binding
+  _uuid                 5b102985-5504-430b-9206-88c5cffb492b
+  external_ids:name     ls1
+  tunnel_key            1
+
+Port_Binding
+  logical_port          ls1-vm1
+  tunnel_key            1
+  datapath              5b102985-5504-430b-9206-88c5cffb492b
+
+  logical_port          ls1-vm2
+  tunnel_key            2
+  datapath              5b102985-5504-430b-9206-88c5cffb492b

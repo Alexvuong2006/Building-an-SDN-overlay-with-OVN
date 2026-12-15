@@ -1,0 +1,15 @@
+% Phụ trách: Nguyễn Phú Đạt (RQ3, RQ4) và Văn Duy Thường (RQ5)
+
+\subsection*{Câu 3: OVN và OpenFlow controller kiểu POX}
+
+Với ứng dụng POX điều khiển OpenFlow trực tiếp, controller gửi thông điệp \texttt{FlowMod} tới từng switch và switch cài rule. Với OVN, \texttt{ovn-northd} dịch cấu hình Northbound thành logical flows và ghi vào Southbound DB. \texttt{ovn-controller} trên từng chassis chuyển các thông tin liên quan thành rule OpenFlow và cài vào OVS cục bộ. Ở quy mô 1.000 hypervisor, OVN phân tán việc biên dịch và cài rule theo chassis nên có khả năng mở rộng tốt hơn một POX controller tập trung phải lập trình từng switch. Southbound DB và \texttt{ovn-northd} vẫn phải được thiết kế đủ tải cho quy mô đó.
+
+\subsection*{Câu 4: Lý do dùng Geneve}
+
+Geneve giữ VNI cho datapath và có TLV để mang định danh ingress và egress. VXLAN thuần giữa các chassis không giữ được đủ ngữ cảnh này. Tài liệu OVN nêu các giới hạn khi bật VXLAN làm encapsulation trong cụm, gồm không hỗ trợ ACL khớp logical ingress port identifier, giới hạn mạng và cổng, và không hỗ trợ OVN interconnection.
+
+% Tham khảo: https://www.ovn.org/support/dist-docs/ovn-architecture.7.pdf
+
+\subsection*{Câu 5: Firewall phân tán và rủi ro đồng bộ}
+
+ACL của OVN có thể đảm nhiệm vai trò của một firewall chuyên dụng. Trong lab, luật \texttt{to-lport} bảo vệ \texttt{vm3} được biến thành OpenFlow và thực thi ngay trên \texttt{host1}, nơi logical port \texttt{ls2-vm3} được bind. Một rủi ro của mô hình phân tán là host mất đồng bộ với OVN Southbound DB có thể tiếp tục áp dụng các flow cũ. Khi đó, cùng một chính sách có thể được thực thi khác nhau trên các host cho đến khi controller cập nhật lại flow.

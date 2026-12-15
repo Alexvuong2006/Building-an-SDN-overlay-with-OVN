@@ -1,0 +1,129 @@
+  to-lport  1001 (outport == @pg_web && ip4 && icmp4 && ip4.src == 10.0.1.10) allow-related
+  to-lport  1001 (outport == @pg_web && ip4 && tcp.dst == 80) allow-related
+  to-lport  1000 (outport == @pg_web && ip4) drop log(name=web-deny,severity=warning)
+# tcp,reg14=0x2,vlan_tci=0x0000,dl_src=00:00:00:00:01:20,dl_dst=00:00:00:00:ff:01,nw_src=10.0.1.20,nw_dst=10.0.2.10,nw_tos=0,nw_ecn=0,nw_ttl=64,nw_frag=no,tp_src=40000,tp_dst=2222,tcp_flags=syn
+
+ingress(dp="ls1", inport="ls1-vm2")
+-----------------------------------
+ 0. ls_in_check_port_sec (northd.c:10192): 1, priority 50, uuid 3caea9bf
+    reg0[15] = check_in_port_sec();
+    next;
+32. ls_in_l2_lkup (northd.c:11160): eth.dst == 00:00:00:00:ff:01, priority 50, uuid e8fbcc24
+    outport = "ls1-lr1";
+    output;
+
+egress(dp="ls1", inport="ls1-vm2", outport="ls1-lr1")
+-----------------------------------------------------
+ 3. ls_out_pre_lb (northd.c:6291): ip && outport == "ls1-lr1", priority 110, uuid 7e5cf620
+    flags.pkt_sampled = 0;
+    ct_clear;
+    next;
+14. ls_out_check_port_sec (northd.c:6251): 1, priority 0, uuid c241d35c
+    reg0[15] = check_out_port_sec();
+    next;
+15. ls_out_apply_port_sec (northd.c:6258): 1, priority 0, uuid 67c4455a
+    output;
+    /* output to "ls1-lr1", type "patch" */
+
+ingress(dp="lr1", inport="lr1-ls1")
+-----------------------------------
+ 0. lr_in_admission (northd.c:14371): eth.dst == 00:00:00:00:ff:01 && inport == "lr1-ls1", priority 50, uuid 6267a7bc
+    xreg0[0..47] = 00:00:00:00:ff:01;
+    next;
+ 1. lr_in_lookup_neighbor (northd.c:14568): 1, priority 0, uuid 70c2ba53
+    reg9[2] = 1;
+    next;
+ 2. lr_in_learn_neighbor (northd.c:14578): reg9[2] == 1, priority 100, uuid 12fe1450
+    mac_cache_use;
+    next;
+15. lr_in_ip_routing_pre (northd.c:14817): 1, priority 0, uuid 38d43252
+    reg7 = 0;
+    next;
+16. lr_in_ip_routing (northd.c:12736): ip4.dst == 10.0.2.0/24, priority 198, uuid f5b50825
+    ip.ttl--;
+    reg8[0..15] = 0;
+    reg0 = ip4.dst;
+    reg5 = 10.0.2.1;
+    eth.src = 00:00:00:00:ff:02;
+    outport = "lr1-ls2";
+    flags.loopback = 1;
+    reg9[9] = 1;
+    next;
+17. lr_in_ip_routing_ecmp (northd.c:14830): reg8[0..15] == 0, priority 150, uuid 4c35e3c5
+    next;
+18. lr_in_policy (northd.c:15234): 1, priority 0, uuid 7e4fd603
+    reg8[0..15] = 0;
+    next;
+19. lr_in_policy_ecmp (northd.c:15237): reg8[0..15] == 0, priority 150, uuid 698af713
+    next;
+22. lr_in_arp_resolve (northd.c:15661): outport == "lr1-ls2" && reg0 == 10.0.2.10, priority 100, uuid bc2be304
+    eth.dst = 00:00:00:00:02:10;
+    next;
+26. lr_in_network_id (northd.c:16253): outport == "lr1-ls2" && ip4 && reg0 == 10.0.2.1/24, priority 110, uuid c0e198e1
+    flags.network_id = 0;
+    next;
+28. lr_in_ecmp_stateful_egr (northd.c:16214): 1, priority 0, uuid c91d25c1
+    output;
+
+egress(dp="lr1", inport="lr1-ls1", outport="lr1-ls2")
+-----------------------------------------------------
+ 0. lr_out_chk_dnat_local (northd.c:17844): 1, priority 0, uuid c779941b
+    reg9[4] = 0;
+    next;
+ 6. lr_out_delivery (northd.c:16349): outport == "lr1-ls2", priority 100, uuid b4f59897
+    output;
+    /* output to "lr1-ls2", type "patch" */
+
+ingress(dp="ls2", inport="ls2-lr1")
+-----------------------------------
+ 0. ls_in_check_port_sec (northd.c:6170): inport == "ls2-lr1", priority 70, uuid cc9ea4e0
+    reg0[18] = 1;
+    next;
+ 5. ls_in_pre_acl (northd.c:6288): ip && inport == "ls2-lr1", priority 110, uuid 1862693a
+    next;
+ 6. ls_in_pre_lb (northd.c:6288): ip && inport == "ls2-lr1", priority 110, uuid 298c874c
+    next;
+ 8. ls_in_acl_hint (northd.c:6785): !ct.trk, priority 5, uuid 04ab65f1
+    reg0[8] = 1;
+    reg0[9] = 1;
+    next;
+11. ls_in_acl_action (northd.c:7746): 1, priority 0, uuid aa18238b
+    reg8[16] = 0;
+    reg8[17] = 0;
+    reg8[18] = 0;
+    next;
+22. ls_in_acl_after_lb_action (northd.c:7746): 1, priority 0, uuid 298145e0
+    reg8[16] = 0;
+    reg8[17] = 0;
+    reg8[18] = 0;
+    next;
+32. ls_in_l2_lkup (northd.c:11170): eth.dst == 00:00:00:00:02:10, priority 50, uuid aa725641
+    outport = "ls2-vm3";
+    output;
+
+egress(dp="ls2", inport="ls2-lr1", outport="ls2-vm3")
+-----------------------------------------------------
+ 2. ls_out_pre_acl (northd.c:6449): ip, priority 100, uuid 5a7d8a66
+    reg0[0] = 1;
+    next;
+ 4. ls_out_pre_stateful (northd.c:6707): reg0[0] == 1, priority 100, uuid 0dfc3a1c
+    ct_next(dnat);
+
+ct_next(ct_state=new|trk)
+-------------------------
+ 5. ls_out_acl_hint (northd.c:6762): ct.new && !ct.est, priority 7, uuid a677c9db
+    reg0[7] = 1;
+    reg0[9] = 1;
+    reg0[1] = 1;
+    next;
+ 6. ls_out_acl_eval (northd.c:7556): reg0[9] == 1 && (outport == @pg_web && ip4), priority 2000, uuid 5cb5f583
+    log(name="web-deny", verdict=drop, severity=warning);
+
+    LOG: ACL name=web-deny, direction=OUT, verdict=drop, severity=warning, packet="ct_state=new|trk,ct_nw_src=10.0.1.20,ct_nw_dst=10.0.2.10,ct_nw_proto=6,ct_tp_src=40000,ct_tp_dst=2222,tcp,reg0=0x283,reg14=0x2,reg15=0x1,vlan_tci=0x0000,dl_src=00:00:00:00:ff:02,dl_dst=00:00:00:00:02:10,nw_src=10.0.1.20,nw_dst=10.0.2.10,nw_tos=0,nw_ecn=0,nw_ttl=63,nw_frag=no,tp_src=40000,tp_dst=2222,tcp_flags=syn"
+    ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+    reg8[17] = 1;
+    next;
+ 8. ls_out_acl_action (northd.c:7729): reg8[17] == 1, priority 1000, uuid 39983a35
+    reg8[16] = 0;
+    reg8[17] = 0;
+    reg8[18] = 0;

@@ -1,0 +1,16 @@
+c0d88eda-aef4-4a40-9e37-7cbde15ffae2
+    Bridge br-int
+        fail_mode: secure
+        datapath_type: system
+        Port ovn-centra-0
+            Interface ovn-centra-0
+                type: geneve
+                options: {csum="true", key=flow, remote_ip="192.168.56.10"}
+        Port br-int
+            Interface br-int
+                type: internal
+        Port ovn-host2-0
+            Interface ovn-host2-0
+                type: geneve
+                options: {csum="true", key=flow, remote_ip="192.168.56.12"}
+    ovs_version: "3.3.9"

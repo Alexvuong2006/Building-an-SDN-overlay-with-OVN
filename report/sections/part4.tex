@@ -1,6 +1,5 @@
 % Phụ trách: Văn Duy Thường (24120147)
-% Section riêng của nhánh thuong/part4-5.
-\section{Part 4 -- ACL như một distributed firewall}
+\section{Part 4: ACL như một Distributed Firewall}
 
 \subsection{Baseline và cấu hình ACL}
 
@@ -51,11 +50,11 @@ Bảng~\ref{tab:thuong-cp4-ket-qua} ghi kết quả sau khi áp ACL. Hình~\ref{
 
 \paragraph{Log chặn ở đích.}
 Dòng \texttt{web-deny} trên \texttt{host1} ghi \texttt{verdict=drop} và \texttt{direction=to-lport} cho ICMP echo request từ \texttt{10.0.1.20} đến \texttt{10.0.2.10}.
-\lstinputlisting[style=termstyle]{../logs/cp4_web-deny.txt}
+\lstinputlisting[style=termstyle,breakatwhitespace=false]{../logs/cp4_web-deny.txt}
 
 \paragraph{Conntrack của các luồng được phép.}
 Bảng conntrack trên \texttt{host1} có kết nối HTTP từ \texttt{vm2} tới \texttt{vm3:80} trong zone 8. Cùng zone có luồng ICMP \texttt{vm3} $\to$ \texttt{vm2}, với chiều \texttt{orig} là echo request (type 8) và chiều \texttt{reply} là echo reply (type 0).
-\lstinputlisting[style=termstyle,lastline=2]{../logs/cp4_conntrack.txt}
+\lstinputlisting[style=termstyle,breakatwhitespace=false,lastline=2]{../logs/cp4_conntrack.txt}
 
 \subsection{Chặn TCP/2222 tại nguồn}
 
@@ -63,7 +62,7 @@ Luật thử gắn vào \texttt{ls1} với chiều \texttt{from-lport}, ưu tiê
 \lstinputlisting[style=termstyle]{../logs/cp4_acl_ls1.txt}
 
 Khi lặp \texttt{nc} từ \texttt{vm2}, kết nối timeout. Log trên \texttt{host2} ghi \texttt{vm2-deny-2222}, chiều \texttt{from-lport}, verdict drop và \texttt{tcp\_flags=syn}. Dòng log xác định SYN bị chặn tại chassis nguồn. Timeout cũng xuất hiện trong phép thử dùng ACL ở đích.
-\lstinputlisting[style=termstyle]{../logs/cp4_from-lport_host2.txt}
+\lstinputlisting[style=termstyle,breakatwhitespace=false]{../logs/cp4_from-lport_host2.txt}
 
 \begin{figure}[H]
   \centering
@@ -81,4 +80,4 @@ Khi lặp \texttt{nc} từ \texttt{vm2}, kết nối timeout. Log trên \texttt{
 \paragraph{Allow, allow-related và chiều về của ping.}
 \texttt{allow} chuyển tiếp gói khớp luật và có thể đi qua conntrack khi datapath có ACL stateful. \texttt{allow-related} cho phép cả lưu lượng phản hồi liên quan đến luồng đã được chấp nhận. Echo request \texttt{vm3} $\to$ \texttt{vm2} rời \texttt{vm3} theo chiều \texttt{from-lport}, trong khi luật drop của \texttt{pg\_web} xét chiều \texttt{to-lport}. Echo reply trở về được conntrack nhận diện là phản hồi của luồng đã thiết lập, như hai tuple ICMP trong log.
 
-\href{https://www.ovn.org/support/dist-docs/ovn-nb.5.html}{Tài liệu OVN Northbound, mục ACL}.
+% Tham khảo: https://www.ovn.org/support/dist-docs/ovn-nb.5.html

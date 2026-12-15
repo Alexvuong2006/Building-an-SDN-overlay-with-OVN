@@ -1,0 +1,19 @@
+Chassis host1
+    hostname: host1
+    Encap geneve
+        ip: "192.168.56.11"
+        options: {csum="true"}
+    Port_Binding ls2-vm3
+    Port_Binding ls1-vm1
+Chassis central
+    hostname: central
+    Encap geneve
+        ip: "192.168.56.10"
+        options: {csum="true"}
+    Port_Binding cr-lr1-public
+Chassis host2
+    hostname: host2
+    Encap geneve
+        ip: "192.168.56.12"
+        options: {csum="true"}
+    Port_Binding ls1-vm2

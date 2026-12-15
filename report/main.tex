@@ -1,0 +1,114 @@
+\documentclass[12pt,a4paper]{article}
+
+\usepackage[utf8]{vietnam}
+\usepackage{amsmath,amssymb}
+\usepackage{geometry}
+\geometry{
+    a4paper,
+    left=2.1cm,
+    right=2.1cm,
+    top=2.4cm,
+    bottom=2.4cm,
+    headheight=15pt
+}
+
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{Project 02 -- Building an SDN Overlay with OVN}
+\rhead{FIT - HCMUS \textbar\ Mạng máy tính nâng cao}
+\rfoot{Trang \thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0.4pt}
+
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{caption}
+\usepackage{float}
+\usepackage{enumitem}
+\usepackage{listings}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, calc}
+\usepackage[colorlinks=true, linkcolor=black, urlcolor=black]{hyperref}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\captionsetup{font=small, labelfont=bf, justification=centering}
+
+\lstdefinestyle{termstyle}{
+    backgroundcolor=\color{gray!5},
+    frame=single,
+    rulecolor=\color{gray!55},
+    basicstyle=\ttfamily\scriptsize,
+    breaklines=true,
+    columns=flexible,
+    keepspaces=true,
+    xleftmargin=4pt,
+    xrightmargin=4pt,
+    aboveskip=5pt,
+    belowskip=5pt,
+    escapeinside={(*@}{@*)}
+}
+
+\begin{document}
+
+% ==================== TRANG BÌA ====================
+\begin{titlepage}
+    \thispagestyle{empty}
+    \begin{center}
+        \textbf{\large TRƯỜNG ĐẠI HỌC KHOA HỌC TỰ NHIÊN, ĐHQG-HCM} \\[4pt]
+        \textbf{\large KHOA CÔNG NGHỆ THÔNG TIN}
+
+        \vspace{0.8cm}
+        \includegraphics[width=5.2cm]{HCMUS.jpg}
+
+        \vspace{1.1cm}
+        \textbf{\large Môn học: MẠNG MÁY TÍNH NÂNG CAO}
+
+        \vspace{0.6cm}
+        \noindent\rule{\linewidth}{1pt}
+        \vspace{0.35cm}
+
+        {\Large \textbf{\textit{PROJECT 02}}} \\[10pt]
+        {\Large \textbf{\textit{BUILDING AN SDN OVERLAY WITH OVN}}}
+
+        \vspace{0.3cm}
+        \noindent\rule{\linewidth}{1pt}
+
+        \vspace{1.3cm}
+        \large
+        \textbf{Danh sách thành viên nhóm:} \\[8pt]
+        \begin{tabular}{ll}
+            24120070 & Vương Hữu Khang (Nhóm trưởng) \\
+            24120038 & Nguyễn Phú Đạt \\
+            24120147 & Văn Duy Thường \\
+        \end{tabular}
+
+        \vfill
+        \normalsize
+        \textit{Thành phố Hồ Chí Minh, Ngày 13 tháng 12 năm 2026}
+    \end{center}
+\end{titlepage}
+
+\setcounter{page}{1}
+
+% ==================== NỘI DUNG CÁC PHẦN ====================
+\input{sections/part1}
+\newpage
+\input{sections/part2}
+\newpage
+\input{sections/part3}
+\newpage
+\input{sections/part4}
+\newpage
+\input{sections/part5}
+\newpage
+\input{sections/ovn_trace}
+\newpage
+\section{Trả lời các câu hỏi ôn tập (Review Questions)}
+\input{sections/review_q1_q2}
+\input{sections/review_q3_q5}
+
+\end{document}

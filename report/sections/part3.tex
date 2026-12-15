@@ -1,0 +1,70 @@
+% Phụ trách: Vương Hữu Khang (24120070)
+\section{Part 3: Logical Router, Gateway và NAT}
+
+\subsection{Định tuyến phân tán giữa \texttt{ls1} và \texttt{ls2} (Step 3.1)}
+Trên \texttt{central}, tạo thêm logical switch \texttt{ls2} (\texttt{10.0.2.0/24}) với cổng \texttt{ls2-vm3} (\texttt{10.0.2.10}), tạo logical router \texttt{lr1} nối vào \texttt{ls1} (\texttt{10.0.1.1/24}, MAC \texttt{00:00:00:00:ff:01}) và \texttt{ls2} (\texttt{10.0.2.1/24}, MAC \texttt{00:00:00:00:ff:02}), sau đó tạo namespace \texttt{vm3} trên \texttt{host1} bằng \texttt{add-vm.sh}.
+
+Kiểm thử hai trường hợp ping từ \texttt{host1} đồng thời chạy \texttt{tcpdump -i enp0s8 -nn udp port 6081} (Hình~\ref{fig:cp3-routing}):
+\begin{itemize}[leftmargin=1.5em, itemsep=2pt]
+    \item \texttt{vm1} (\texttt{10.0.1.10}, \texttt{host1}) ping \texttt{vm3} (\texttt{10.0.2.10}, \texttt{host1}): thành công 3/3 gói với \texttt{ttl=63}, nhưng \texttt{tcpdump} trên \texttt{enp0s8} ghi nhận \textbf{0 gói Geneve}.
+    \item \texttt{vm3} (\texttt{10.0.2.10}, \texttt{host1}) ping \texttt{vm2} (\texttt{10.0.1.20}, \texttt{host2}): thành công 3/3 gói với \texttt{ttl=63}; \texttt{tcpdump} trên \texttt{enp0s8} ghi nhận 6 gói Geneve UDP cổng \texttt{6081} giữa \texttt{192.168.56.11} và \texttt{192.168.56.12} (request mang \texttt{vni 0x1} của \texttt{ls1}, reply mang \texttt{vni 0x2} của \texttt{ls2}).
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{../screenshots/cp3_distributed_routing.png}
+    \caption{Kiểm chứng định tuyến phân tán: \texttt{vm1} $\to$ \texttt{vm3} (cùng host, 0 gói Geneve) và \texttt{vm3} $\to$ \texttt{vm2} (khác host, đi qua Geneve).}
+    \label{fig:cp3-routing}
+\end{figure}
+
+\subsection{Gateway Chassis, mạng ngoài \texttt{br-ex}, SNAT và DNAT (Step 3.2--3.4)}
+Trên \texttt{central}, tạo bridge \texttt{br-ex} với IP \texttt{172.16.0.1/24} đóng vai trò mạng vật lý bên ngoài và ánh xạ \texttt{ovn-bridge-mappings=physnet1:br-ex}. Tiếp theo tạo switch \texttt{public} (chứa cổng \texttt{public-localnet} kiểu \texttt{localnet}), gắn cổng router \texttt{lr1-public} (\texttt{172.16.0.100/24}) với \texttt{gateway-chassis} là \texttt{central}, thêm default route \texttt{0.0.0.0/0} qua \texttt{172.16.0.1}, và cấu hình 2 luật NAT:
+\begin{itemize}[leftmargin=1.5em, itemsep=2pt]
+    \item \textbf{SNAT:} \texttt{10.0.0.0/16} $\to$ \texttt{172.16.0.100} (mọi subnet nội bộ đi ra ngoài đều đổi IP nguồn thành \texttt{172.16.0.100}).
+    \item \textbf{DNAT và SNAT (Floating IP):} \texttt{172.16.0.110} $\leftrightarrow$ \texttt{10.0.1.10} (\texttt{vm1} trên \texttt{host1}).
+\end{itemize}
+
+\subsection{Checkpoint 3: Kết quả SNAT và DNAT}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{../screenshots/cp3_snat_br_ex.png}
+    \caption{Checkpoint 3 (SNAT): \texttt{vm2} ping \texttt{172.16.0.1} thành công và \texttt{tcpdump} trên \texttt{br-ex} thấy nguồn là \texttt{172.16.0.100}.}
+    \label{fig:cp3-snat}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{../screenshots/cp3_dnat_floating_ip.png}
+    \caption{Checkpoint 3 (DNAT): \texttt{central} ping floating IP \texttt{172.16.0.110} được \texttt{vm1} (\texttt{10.0.1.10}) trên \texttt{host1} trực tiếp trả lời (khớp ICMP \texttt{id 1253}).}
+    \label{fig:cp3-dnat}
+\end{figure}
+
+\subsection{Trả lời các câu hỏi Part 3}
+
+\begin{enumerate}[leftmargin=1.5em, itemsep=4pt]
+    \item \textbf{Vì sao \texttt{vm1} $\to$ \texttt{vm3} không sinh gói Geneve? Điều này cho thấy việc định tuyến diễn ra ở đâu?}
+
+    Dù \texttt{vm1} (\texttt{ls1}) và \texttt{vm3} (\texttt{ls2}) thuộc hai subnet khác nhau, cả hai đều nằm trên \texttt{host1}. OVN biên dịch toàn bộ logical router \texttt{lr1} thành các luật OpenFlow và cài đặt xuống \texttt{br-int} của \textit{mọi} hypervisor (\textbf{distributed routing}). Do đó gói tin từ \texttt{vm1} đi vào \texttt{br-int} trên \texttt{host1}, được định tuyến qua pipeline của \texttt{lr1} (giảm TTL từ 64 xuống 63, đổi MAC nguồn/đích) và chuyển thẳng sang cổng \texttt{vm3} ngay trên \texttt{host1} mà không cần đi qua máy router trung tâm hay đóng gói Geneve.
+
+    \item \textbf{Gói chiều đi của \texttt{vm2} phải đi từ \texttt{host2} $\to$ \texttt{central} trong Geneve rồi mới được NAT. Vì sao \texttt{host2} không gửi thẳng ra ngoài được?}
+
+    Bởi vì trong topology này, chỉ có \texttt{central} được cấu hình làm \texttt{gateway-chassis} của cổng \texttt{lr1-public} (mang cổng \texttt{cr-lr1-public}) và chỉ \texttt{central} mới có bridge vật lý \texttt{br-ex} ánh xạ vào \texttt{physnet1} để thông ra mạng ngoài \texttt{172.16.0.0/24}. Hơn nữa, SNAT dùng chung một IP \texttt{172.16.0.100} cho cả cụm (nhiều VM trên nhiều host) nên cần một điểm tập trung duy nhất giữ trạng thái bảng conntrack/NAT cho chiều đi và chiều về, tránh xung đột cổng và giữ tính nhất quán định tuyến.
+
+    \item \textbf{Kết quả \texttt{ovn-sbctl lflow-list lr1 | grep -iE 'snat|dnat'}: những stage nào thực hiện NAT và vì sao chúng match \texttt{is\_chassis\_resident(...)}?}
+
+    Kết quả thực tế trích xuất từ \texttt{central} (lưu đầy đủ trong \texttt{logs/part3\_lflow\_nat.txt}):
+\begin{lstlisting}[style=termstyle]
+table=4 (lr_in_unsnat       ), priority=100, match=(ip && ip4.dst == 172.16.0.100 && inport == "lr1-public" && is_chassis_resident("cr-lr1-public")), action=(ct_snat;)
+table=7 (lr_in_dnat         ), priority=100, match=(ip && ip4.dst == 172.16.0.110 && inport == "lr1-public" && is_chassis_resident("cr-lr1-public")), action=(ct_dnat(10.0.1.10);)
+table=1 (lr_out_undnat      ), priority=100, match=(ip && ip4.src == 10.0.1.10 && outport == "lr1-public" && is_chassis_resident("cr-lr1-public")), action=(ct_dnat;)
+table=2 (lr_out_post_undnat ), priority=70 , match=(ip && ip4.src == 10.0.0.0/16 && outport == "lr1-public" && is_chassis_resident("cr-lr1-public") && (!ct.trk || !ct.rpl)), action=(ct_next(snat);)
+table=3 (lr_out_snat        ), priority=161, match=(ip && ip4.src == 10.0.1.10 && outport == "lr1-public" && is_chassis_resident("cr-lr1-public") && (!ct.trk || !ct.rpl)), action=(ct_snat(172.16.0.110);)
+table=3 (lr_out_snat        ), priority=145, match=(ip && ip4.src == 10.0.0.0/16 && outport == "lr1-public" && is_chassis_resident("cr-lr1-public") && (!ct.trk || !ct.rpl)), action=(ct_snat(172.16.0.100);)
+table=4 (lr_out_post_snat   ), priority=145, match=(ip && ip4.dst == 10.0.0.0/16 && inport == "lr1-public" && is_chassis_resident("cr-lr1-public") && ct.new), action=(ct_commit_to_zone(snat);)
+\end{lstlisting}
+    \begin{itemize}[leftmargin=1.5em, itemsep=2pt]
+        \item \textbf{Các stage thực hiện NAT:} ở chiều ingress gồm \texttt{lr\_in\_unsnat} (table 4, hoàn tác SNAT cho gói trả về từ ngoài) và \texttt{lr\_in\_dnat} (table 7, thực hiện DNAT \texttt{172.16.0.110} $\to$ \texttt{10.0.1.10}); ở chiều egress gồm \texttt{lr\_out\_undnat} (table 1, hoàn tác DNAT khi \texttt{vm1} trả lời ra ngoài), \texttt{lr\_out\_post\_undnat} (table 2), \texttt{lr\_out\_snat} (table 3, thực hiện SNAT thành \texttt{172.16.0.110} hoặc \texttt{172.16.0.100}) và \texttt{lr\_out\_post\_snat} (table 4).
+        \item \textbf{Vì sao match \texttt{is\_chassis\_resident("cr-lr1-public")}:} các logical flow của \texttt{lr1} được phát tới \textit{tất cả} các chassis trong Southbound DB. Điều kiện \texttt{is\_chassis\_resident("cr-lr1-public")} chỉ đúng trên chassis đang giữ cổng chassis-redirect \texttt{cr-lr1-public} (ở đây là \texttt{central}, kiểm chứng trong \texttt{ovn-sbctl show}). Nhờ đó, \texttt{host1} và \texttt{host2} không cài luật NAT cục bộ mà đẩy gói tin hướng ra \texttt{lr1-public} qua Geneve tunnel về \texttt{central}; chỉ duy nhất \texttt{central} mới biên dịch và thực thi các luật NAT đó.
+    \end{itemize}
+\end{enumerate}

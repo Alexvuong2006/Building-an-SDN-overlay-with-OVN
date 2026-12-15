@@ -1,0 +1,12 @@
+tcpdump: verbose output suppressed, use -v[v]... for full protocol decode
+listening on enp0s8, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+13:15:50.696407 IP 192.168.56.11.22589 > 192.168.56.12.6081: Geneve, Flags [C], vni 0x1, options [8 bytes]: IP 10.0.2.10 > 10.0.1.20: ICMP echo request, id 1193, seq 1, length 64
+13:15:50.698067 IP 192.168.56.12.22589 > 192.168.56.11.6081: Geneve, Flags [C], vni 0x2, options [8 bytes]: IP 10.0.1.20 > 10.0.2.10: ICMP echo reply, id 1193, seq 1, length 64
+13:15:51.696680 IP 192.168.56.11.22589 > 192.168.56.12.6081: Geneve, Flags [C], vni 0x1, options [8 bytes]: IP 10.0.2.10 > 10.0.1.20: ICMP echo request, id 1193, seq 2, length 64
+13:15:51.696785 IP 192.168.56.12.22589 > 192.168.56.11.6081: Geneve, Flags [C], vni 0x2, options [8 bytes]: IP 10.0.1.20 > 10.0.2.10: ICMP echo reply, id 1193, seq 2, length 64
+13:15:52.698182 IP 192.168.56.11.22589 > 192.168.56.12.6081: Geneve, Flags [C], vni 0x1, options [8 bytes]: IP 10.0.2.10 > 10.0.1.20: ICMP echo request, id 1193, seq 3, length 64
+13:15:52.698309 IP 192.168.56.12.22589 > 192.168.56.11.6081: Geneve, Flags [C], vni 0x2, options [8 bytes]: IP 10.0.1.20 > 10.0.2.10: ICMP echo reply, id 1193, seq 3, length 64
+
+6 packets captured
+6 packets received by filter
+0 packets dropped by kernel

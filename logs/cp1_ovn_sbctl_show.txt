@@ -1,0 +1,15 @@
+Chassis host1
+    hostname: host1
+    Encap geneve
+        ip: "192.168.56.11"
+        options: {csum="true"}
+Chassis central
+    hostname: central
+    Encap geneve
+        ip: "192.168.56.10"
+        options: {csum="true"}
+Chassis host2
+    hostname: host2
+    Encap geneve
+        ip: "192.168.56.12"
+        options: {csum="true"}

@@ -2,20 +2,15 @@
 
 Văn Duy Thường (24120147) · Building an SDN Overlay with OVN
 
-## Ghép vào repo nhóm
+## Biên dịch báo cáo nhóm
 
-| Tệp trong gói | Cách ghép |
+| Tệp | Nội dung |
 |---|---|
-| `report/sections/part4_thuong.tex`, `report/sections/part5_thuong.tex` | Thêm hai section mới của Thường vào `report/sections/`. |
-| `report/sections/review_q5_thuong.tex` | Thêm section riêng cho Câu 5 vào `report/sections/`. |
-| `scripts/part4_acl.sh`, `scripts/part5_dhcp_lb.sh` | Chép vào `scripts/` của repo. Hai script chạy trên `central` sau khi dựng Part 1–3. |
-| `docs/part4_5_notes.md` | Giữ cùng bộ script để chạy lại và đối chiếu minh chứng. |
+| `report/sections/part4.tex` và `report/sections/part5.tex` | Báo cáo Checkpoint 4 và 5 với ảnh và log thực tế. |
+| `report/sections/review_q3_q5.tex` | Câu 3–4 của Đạt và Câu 5 của Thường. |
+| `scripts/part4_acl.sh` và `scripts/part5_dhcp_lb.sh` | Script chạy trên `central` sau khi dựng Part 1–3. |
 
-Commit sáu file mới trên nhánh `thuong/part4-5` để Đạt review. Dùng `git diff --cached --name-status` để kiểm tra các file vừa stage hiển thị trạng thái `A`.
-
-Khi ghép báo cáo sau khi các nhánh liên quan đã được nhập, nhóm trưởng trỏ hai mục Part 4 và Part 5 trong `report/main.tex` lần lượt tới `\input{sections/part4_thuong}` và `\input{sections/part5_thuong}`. Ở mục Câu 5, chèn `\input{sections/review_q5_thuong}` trong bản tích hợp. Khung của Khang dùng gói `vietnam` với pdfLaTeX và có sẵn `tabularx`, `graphicx`, `hyperref` cùng style `termstyle`.
-
-Chèn kết quả thực tế vào các bảng để nhóm trưởng ghép PDF. Đạt phụ trách `geneve.pcap` của Part 2 và phần `ovn-trace --detailed`.
+`report/main.tex` nạp sẵn các section trên. Biên dịch từ thư mục `report/` bằng pdfLaTeX với gói `vietnam`. Giữ các thư mục `screenshots/`, `logs/` và `captures/` ở gốc repo để tra cứu minh chứng. Đạt phụ trách capture Part 2 và trace có chú thích.
 
 ## Chạy Part 4
 
@@ -158,7 +153,7 @@ Nếu cả 10 kết nối đều thành công nhưng bảng chỉ thấy một b
 | Checkpoint | Minh chứng | Tên tệp gợi ý trong repo nhóm |
 |---|---|---|
 | 4 | Baseline HTTP, TCP/2222 và ICMP trên `host2` | `logs/cp4_baseline.txt` |
-| 4 | Bảng năm test sau ACL, thấy rõ lệnh và máy chạy | Điền bảng trong `part4_thuong.tex`, lưu ảnh `screenshots/cp4_tests.png` và output hai host vào `logs/` |
+| 4 | Bảng năm test sau ACL, thấy rõ lệnh và máy chạy | Điền bảng trong `part4.tex`, lưu ảnh `screenshots/cp4_tests_host1.png` và `screenshots/cp4_tests_host2.png` và output hai host vào `logs/` |
 | 4 | Dòng drop `web-deny` và dòng conntrack của lưu lượng được phép trên `host1` | `logs/cp4_web-deny.txt`, `logs/cp4_conntrack.txt` |
 | 4 | Output `acl-list ls1` và dòng drop `vm2-deny-2222` mới trên `host2` | `logs/cp4_acl_ls1.txt`, `logs/cp4_from-lport_host2.txt` |
 | 5 | Lease `10.0.2.20`, IP/prefix và default route | `logs/cp5_dhclient.txt`, `screenshots/cp5_dhcp.png` |
