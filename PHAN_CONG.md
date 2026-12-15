@@ -90,8 +90,8 @@ Thang điểm:
 **e) Tổng hợp báo cáo**
 
 - [x] Tạo khung báo cáo LaTeX trong `report/` (trang bìa, header/footer theo mẫu của nhóm)
-- [ ] Ghép phần của 3 thành viên, thống nhất hình vẽ, đánh số hình/bảng *(chờ PR của Đạt và Thường)*
-- [ ] Review chéo, xuất PDF cuối cùng và nộp kèm `geneve.pcap` *(sau khi merge đủ 3 nhánh)*
+- [x] Ghép phần của 3 thành viên, thống nhất hình vẽ, đánh số hình/bảng
+- [x] Review chéo, xuất PDF cuối cùng và nộp kèm `geneve.pcap`
 
 ---
 
@@ -99,36 +99,36 @@ Thang điểm:
 
 **a) Part 2 – Logical switch và Geneve overlay (Checkpoint 2 – 20đ)**
 
-- [ ] Step 2.1: kiểm thử `add-vm.sh` trên host1, host2
-- [ ] Step 2.2: tạo `ls1`, `ls1-vm1`, `ls1-vm2` (addresses + port-security)
-- [ ] Step 2.3: tạo `vm1` (host1), `vm2` (host2); kiểm tra port đã bind vào chassis bằng `ovn-sbctl show`
-- [ ] Step 2.4: ping vm1 → vm2, chạy `tcpdump -i enp0s8 udp port 6081`, lưu `geneve.pcap` (20 gói)
-- [ ] Mở `geneve.pcap` bằng Wireshark, chỉ ra:
+- [x] Step 2.1: kiểm thử `add-vm.sh` trên host1, host2
+- [x] Step 2.2: tạo `ls1`, `ls1-vm1`, `ls1-vm2` (addresses + port-security)
+- [x] Step 2.3: tạo `vm1` (host1), `vm2` (host2); kiểm tra port đã bind vào chassis bằng `ovn-sbctl show`
+- [x] Step 2.4: ping vm1 → vm2, chạy `tcpdump -i enp0s8 udp port 6081`, lưu `geneve.pcap` (20 gói)
+- [x] Mở `geneve.pcap` bằng Wireshark, chỉ ra:
   - outer IP `192.168.56.11 → 192.168.56.12`, UDP 6081
   - VNI
   - Geneve option class `0x0102` (OVN) chứa logical ingress/egress port key
   - inner frame `10.0.1.10 → 10.0.1.20`
-- [ ] Step 2.5: đối chiếu với `ovn-sbctl list Datapath_Binding`, `list Port_Binding`, `lflow-list ls1`, `ovs-ofctl dump-flows br-int`
-- [ ] **Checkpoint 2:** ảnh Wireshark mở rộng header Geneve + bảng đối chiếu VNI/port key ↔ `tunnel_key`
-- [ ] Trả lời câu hỏi Part 2:
+- [x] Step 2.5: đối chiếu với `ovn-sbctl list Datapath_Binding`, `list Port_Binding`, `lflow-list ls1`, `ovs-ofctl dump-flows br-int`
+- [x] **Checkpoint 2:** ảnh Wireshark mở rộng header Geneve + bảng đối chiếu VNI/port key ↔ `tunnel_key`
+- [x] Trả lời câu hỏi Part 2:
   - Vì sao Geneve option quan trọng? VXLAN thường có mang được thông tin này không?
   - Thử MTU 1500 + `ping -M do -s 1472`: hiện tượng gì, vì sao? (nhớ trả MTU về 1400)
 
 **b) ovn-trace có chú thích (15đ)**
 
-- [ ] Chạy `ovn-trace --detailed` cho trường hợp vm2 → vm3 TCP/2222 bị drop (sau khi Thường cài ACL ở Part 4)
-- [ ] Chú thích từng stage của pipeline (ls1 ingress → lr1 → ls2 egress, stage ACL nào drop)
-- [ ] (Thêm) so sánh với `ovs-appctl ofproto/trace br-int ...` để thấy logical flow ↔ OpenFlow
+- [x] Chạy `ovn-trace --detailed` cho trường hợp vm2 → vm3 TCP/2222 bị drop (sau khi Thường cài ACL ở Part 4)
+- [x] Chú thích từng stage của pipeline (ls1 ingress → lr1 → ls2 egress, stage ACL nào drop)
+- [ ] (Thêm, tùy chọn) so sánh với `ovs-appctl ofproto/trace br-int ...` để thấy logical flow ↔ OpenFlow
 
 **c) Câu hỏi ôn tập**
 
-- [ ] **RQ3:** So sánh OVN với OpenFlow controller (POX): ai ghi OpenFlow rule trong mỗi hệ thống? Thiết kế nào scale tốt hơn tới 1.000 hypervisor, vì sao?
-- [ ] **RQ4:** Vì sao OVN mặc định dùng Geneve thay vì VXLAN? Tính năng nào của OVN sẽ hỏng nếu dùng VXLAN thuần?
+- [x] **RQ3:** So sánh OVN với OpenFlow controller (POX): ai ghi OpenFlow rule trong mỗi hệ thống? Thiết kế nào scale tốt hơn tới 1.000 hypervisor, vì sao?
+- [x] **RQ4:** Vì sao OVN mặc định dùng Geneve thay vì VXLAN? Tính năng nào của OVN sẽ hỏng nếu dùng VXLAN thuần?
 
 **d) Báo cáo**
 
-- [ ] Viết phần Part 2 và phần ovn-trace vào `report/`
-- [ ] Đẩy `geneve.pcap` vào `captures/`
+- [x] Viết phần Part 2 và phần ovn-trace vào `report/`
+- [x] Đẩy `geneve.pcap` vào `captures/`
 
 ---
 
@@ -136,9 +136,9 @@ Thang điểm:
 
 **a) Part 4 – ACL làm distributed firewall (Checkpoint 4 – 20đ)**
 
-- [ ] Step 4.1: chạy HTTP server (port 80) và `nc -lk 2222` trên vm3; kiểm tra baseline từ vm2 (curl, nc, ping đều thành công)
-- [ ] Step 4.2: tạo port group `pg_web`, ACL default-deny có log (`web-deny`), allow-related cho TCP 80 và ICMP từ vm1
-- [ ] Step 4.3: chạy đủ 5 test và lập bảng kết quả:
+- [x] Step 4.1: chạy HTTP server (port 80) và `nc -lk 2222` trên vm3; kiểm tra baseline từ vm2 (curl, nc, ping đều thành công)
+- [x] Step 4.2: tạo port group `pg_web`, ACL default-deny có log (`web-deny`), allow-related cho TCP 80 và ICMP từ vm1
+- [x] Step 4.3: chạy đủ 5 test và lập bảng kết quả:
 
   | Test | Kết quả mong đợi |
   |---|---|
@@ -148,34 +148,34 @@ Thang điểm:
   | Ping từ vm1 | có reply |
   | vm3 → vm2 (chiều ra) | có reply |
 
-- [ ] Lấy 1 dòng log `web-deny` trong `/var/log/ovn/ovn-controller.log` và conntrack (`dpctl/dump-conntrack`)
-- [ ] **Checkpoint 4:** bảng 5 test + 1 dòng log + rule from-lport
-- [ ] Trả lời câu hỏi Part 4:
+- [x] Lấy 1 dòng log `web-deny` trong `/var/log/ovn/ovn-controller.log` và conntrack (`dpctl/dump-conntrack`)
+- [x] **Checkpoint 4:** bảng 5 test + 1 dòng log + rule from-lport
+- [x] Trả lời câu hỏi Part 4:
   - Khác nhau giữa `from-lport` và `to-lport`; viết ACL from-lport trên `ls1-vm2` chặn vm2 → vm3 TCP/2222 ngay tại nguồn (và test lại)
   - Vì sao ACL của vm3 chạy trên host1 dù client ở host2? Ưu điểm so với firewall tập trung?
   - Khác nhau giữa `allow` và `allow-related`; vì sao vm3 → vm2 vẫn chạy dù có default-deny?
 
 **b) Part 5 – Native DHCP và L4 Load Balancer (Checkpoint 5 – 15đ)**
 
-- [ ] Step 5.1: tạo DHCP_Options cho `ls2`, port `ls2-vm4`; tạo vm4 trên host2 bằng `dhcp`, chạy `dhclient` → nhận `10.0.2.20`, default route `10.0.2.1`
-- [ ] Chạy tcpdump UDP 6081 trên host2 khi dhclient chạy để chứng minh DHCP được trả lời tại chỗ
-- [ ] Step 5.2: chạy 2 web backend trên vm1 ("served by vm1") và vm2 ("served by vm2")
-- [ ] Step 5.3: tạo `lb-web` VIP `10.0.100.100:80`, gắn vào `ls2`; curl 10 lần từ vm4 → `sort | uniq -c`; xem conntrack DNAT
+- [x] Step 5.1: tạo DHCP_Options cho `ls2`, port `ls2-vm4`; tạo vm4 trên host2 bằng `dhcp`, chạy `dhclient` → nhận `10.0.2.20`, default route `10.0.2.1`
+- [x] Chạy tcpdump UDP 6081 trên host2 khi dhclient chạy để chứng minh DHCP được trả lời tại chỗ
+- [x] Step 5.2: chạy 2 web backend trên vm1 ("served by vm1") và vm2 ("served by vm2")
+- [x] Step 5.3: tạo `lb-web` VIP `10.0.100.100:80`, gắn vào `ls2`; curl 10 lần từ vm4 → `sort | uniq -c`; xem conntrack DNAT
 - [ ] Step 5.4 (tùy chọn): tắt backend vm2 và quan sát; nếu kịp thì làm health check
-- [ ] **Checkpoint 5:** output dhclient (10.0.2.20) + kết quả `uniq -c` thấy cả 2 backend + dòng conntrack của VIP
-- [ ] Trả lời câu hỏi Part 5:
+- [x] **Checkpoint 5:** output dhclient (10.0.2.20) + kết quả `uniq -c` thấy cả 2 backend + dòng conntrack của VIP
+- [x] Trả lời câu hỏi Part 5:
   - IP do DHCP cấp lấy từ đâu? Nếu dùng dynamic address với `other_config:subnet` thì khác gì?
   - VIP 10.0.100.100 không thuộc subnet nào, vì sao vẫn chạy? Đích được rewrite ở stage nào, trên host nào?
   - Trường header nào quyết định backend? Vì sao 1 kết nối TCP luôn ở cùng 1 backend?
 
 **c) Câu hỏi ôn tập**
 
-- [ ] **RQ5:** Nêu 1 tính năng OVN trong lab thay thế được thiết bị mạng truyền thống và 1 rủi ro khi phân tán nó trên mọi host
+- [x] **RQ5:** Nêu 1 tính năng OVN trong lab thay thế được thiết bị mạng truyền thống và 1 rủi ro khi phân tán nó trên mọi host
 
 **d) Báo cáo**
 
-- [ ] Viết phần Part 4, Part 5 vào `report/`
-- [ ] Viết bảng Troubleshooting các lỗi gặp phải trong quá trình làm (nếu có)
+- [x] Viết phần Part 4, Part 5 vào `report/`
+- [x] Viết bảng Troubleshooting các lỗi gặp phải trong quá trình làm (nếu có)
 
 ---
 
